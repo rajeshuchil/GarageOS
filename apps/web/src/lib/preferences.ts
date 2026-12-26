@@ -7,3 +7,4 @@ export const SIDEBAR_COOKIE = 'garageos-sidebar';
 export function saveCookie(name: string, value: string) {
   document.cookie = `${name}=${value}; path=/; max-age=31536000; samesite=lax`;
 }
+export const JOB_VIEW_COOKIE = 'garageos-jobs-view';
