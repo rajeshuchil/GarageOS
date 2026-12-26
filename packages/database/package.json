@@ -1,0 +1,22 @@
+{
+  "name": "@garageos/database",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "generate": "node ../../scripts/with-env.mjs \"drizzle-kit generate\"",
+    "migrate": "node ../../scripts/with-env.mjs \"tsx src/migrate.ts\"",
+    "studio": "node ../../scripts/with-env.mjs \"drizzle-kit studio\"",
+    "typecheck": "tsc",
+    "test:integration": "node ../../scripts/with-env.mjs \"vitest run\""
+  },
+  "dependencies": {
+    "drizzle-orm": "^0.45.4",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.23.1",
+    "drizzle-kit": "^0.31.11"
+  }
+}

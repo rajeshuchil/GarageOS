@@ -1,0 +1,24 @@
+# Local development only. Run with: pnpm db:up / pnpm db:down
+name: garageos
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?Create .env first - cp .env.example .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Create .env first - cp .env.example .env}
+      POSTGRES_DB: ${POSTGRES_DB:?Create .env first - cp .env.example .env}
+    ports:
+      # 127.0.0.1 means only this computer can connect.
+      - '127.0.0.1:${POSTGRES_PORT:-5433}:5432'
+    volumes:
+      # A Docker-managed volume, because PostgreSQL cannot store data on an NTFS drive.
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  postgres-data:
