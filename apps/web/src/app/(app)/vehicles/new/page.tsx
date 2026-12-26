@@ -6,8 +6,14 @@ export const metadata: Metadata = { title: 'Add vehicle' };
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ customerId?: string }>;
+  searchParams: Promise<{ customerId?: string; then?: string }>;
 }) {
-  const { customerId } = await searchParams;
-  return <NewVehicle key={customerId ?? ''} customerId={customerId} />;
+  const { customerId, then } = await searchParams;
+  return (
+    <NewVehicle
+      key={customerId ?? ''}
+      customerId={customerId}
+      then={then === 'job' ? then : undefined}
+    />
+  );
 }

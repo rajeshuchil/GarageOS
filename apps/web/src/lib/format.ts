@@ -77,3 +77,20 @@ export const initialsOf = (name: string) =>
     .slice(0, 2)
     .map((word) => word[0]?.toUpperCase() ?? '')
     .join('');
+
+const moment = new Intl.DateTimeFormat('en-IN', {
+  timeZone: 'Asia/Kolkata',
+  day: 'numeric',
+  month: 'short',
+  hour: 'numeric',
+  minute: '2-digit',
+});
+/** A stored moment in Indian time: "27 Dec, 5:30 pm". */
+export const formatMoment = (iso: string) => moment.format(new Date(iso));
+
+// <input type="datetime-local"> has no timezone of its own; the garage works in IST.
+const IST_MS = 5.5 * 3600_000;
+export const toLocalInput = (iso: string | null) =>
+  iso ? new Date(Date.parse(iso) + IST_MS).toISOString().slice(0, 16) : '';
+export const fromLocalInput = (value: string) =>
+  value ? new Date(`${value}:00+05:30`).toISOString() : null;

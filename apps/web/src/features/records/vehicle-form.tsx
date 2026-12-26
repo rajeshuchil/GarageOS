@@ -58,16 +58,16 @@ const MANUFACTURERS = [
   'Yamaha',
 ];
 
-export function NewVehicle({ customerId }: { customerId?: string }) {
+export function NewVehicle({ customerId, then }: { customerId?: string; then?: 'job' }) {
   const customer = useRecord(
     `/customers/${encodeURIComponent(customerId ?? '')}`,
     customerDetailSchema,
     !!customerId,
   );
-  if (!customerId) return <VehicleForm />;
+  if (!customerId) return <VehicleForm then={then} />;
   return (
     <Loaded query={customer} title="This customer could not be loaded">
-      {(c) => <VehicleForm owner={{ kind: 'existing', customer: c }} />}
+      {(c) => <VehicleForm then={then} owner={{ kind: 'existing', customer: c }} />}
     </Loaded>
   );
 }
@@ -92,9 +92,12 @@ export function EditVehicle({ id }: { id: string }) {
 function VehicleForm({
   vehicle,
   owner: initialOwner = null,
+  then,
 }: {
   vehicle?: VehicleDetail;
   owner?: Owner;
+  /** "job": the person came here from a new job card, so go back to it. */
+  then?: 'job';
 }) {
   const api = useGarageApi();
   const router = useRouter();
@@ -193,7 +196,7 @@ function VehicleForm({
         setSaved(true);
         await api.refresh();
         toast.success(vehicle ? 'Changes saved' : 'Vehicle registered');
-        router.push(`/vehicles/${id}`);
+        router.push(then === 'job' ? `/job-cards/new?vehicleId=${id}` : `/vehicles/${id}`);
       } catch (failure) {
         const details = failure instanceof ApiError ? failure.details : undefined;
         setError({
