@@ -52,6 +52,32 @@ Migration `0002_auth_and_workspaces.sql` added everything except `garages`, whic
 
 **Indexes** start with `garage_id` (created date, phone, customer, plate, reading time). Text search uses `ILIKE` within one garage without a trigram index. With 3,000 vehicles in one garage on this computer, the list query took 3 ms and search 6 ms.
 
+## Job cards (migration `0004_job_cards.sql`)
+
+```mermaid
+erDiagram
+  customers ||--o{ vehicles : owns
+  vehicles ||--o{ job_cards : visits
+  customers ||--o{ job_cards : "was the customer"
+  users |o--o{ job_cards : "works on"
+  job_cards ||--o{ job_card_tasks : has
+  job_cards ||--o{ job_card_events : "history"
+```
+
+| Table             | Holds                                                    | Rules worth knowing                                  |
+| ----------------- | -------------------------------------------------------- | ---------------------------------------------------- |
+| `job_cards`       | One visit: snapshot, complaints, findings, status, times | Number unique per garage; one open card per vehicle  |
+| `job_card_tasks`  | Work items                                               | A skipped task must have a reason                    |
+| `job_card_events` | Status, assignment, approval, edit, task and note lines  | Only ever added to                                   |
+| `job_counters`    | Last job number of each garage                           | Updated inside the transaction that creates the card |
+
+- **Same garage, enforced by the database:** composite foreign keys to the vehicle, customer and card. A trigger refuses a mechanic who is not a member; it runs only when the assignment changes, so old cards still name people who left.
+- **Numbering:** `INSERT ... ON CONFLICT DO UPDATE` locks the garage's counter until commit, so numbers cannot repeat. A failed creation rolls the counter back, so there are no gaps. Shown as `JOB-000001`.
+- **One open job:** a partial unique index over `(garage_id, vehicle_id)` where the status is not delivered or cancelled.
+- **Snapshot:** customer name and phone, plate, make, model and odometer as they were at intake.
+- **Locks, always in this order:** member, customer, vehicle, counter. Changes to an existing card lock its row; assigning locks the member first. One order means no deadlock.
+- **Version:** every change to the card raises `version`. Edits send the version they were based on.
+
 ## Changing the schema
 
 1. Edit `schema.ts`.

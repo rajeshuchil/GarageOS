@@ -10,8 +10,32 @@ Handover notes for future sessions. Read `CLAUDE.md` first, then this file.
 | 2. Design system and dashboard | **Complete** (26 December 2026), frontend with demo data             |
 | 3. Sign-in and workspaces      | **Complete** (26 December 2026)                                      |
 | 4. Customers and vehicles      | **Complete** (26 December 2026)                                      |
-| 5. Job cards                   | Next; needs the owner's go-ahead                                     |
-| 6 to 12                        | Not started                                                          |
+| 5. Job cards                   | **Complete** (27 December 2026)                                      |
+| 6. Estimates and approval      | Next; needs the owner's go-ahead                                     |
+| 7 to 12                        | Not started                                                          |
+
+## Implemented in Phase 5
+
+- Tables for job cards, tasks, history and numbering (migration 0004)
+- Status rules, assignment, manual approval, stale-edit protection
+- Board (drag or menu), table, new job card form, detail page, mechanic dashboard
+- Service history on vehicles and customers; live dashboard; job search
+
+### Limitations
+
+- Approval is typed in by staff. There are no estimates, amounts or customer links.
+- The board refreshes every minute; it is not live. Each column shows 20 cards.
+- A delivered or cancelled card cannot be reopened or corrected. A `ready` card cannot be cancelled directly.
+- An intake odometer reading stays on the vehicle if the job is cancelled; mark it wrong there.
+- Mechanics get no notification of new work, and there is no screen listing tasks across jobs.
+- No printed job card, photos or attachments.
+- Times are shown in Indian time regardless of the garage's timezone setting.
+- Job queries were not measured with a large amount of data.
+- No screen-reader or automated accessibility test; touch dragging was not tried on a real device.
+
+### For Phase 6
+
+An estimate should belong to a job card with `(garage_id, job_card_id)`. Customer approval can then set the same approval fields through a new method, keeping the manual one. Money goes in whole paise.
 
 ## Implemented in Phase 4
 

@@ -63,30 +63,39 @@ The round button at the top right switches garage, adds another garage, opens th
 
 Try: customer `Rajesh Uchil`, `9000012345`; vehicle `KA19AB1234`, `Honda`, `Activa 6G`, Scooter, `24500` km.
 
-**Search** anywhere with `Ctrl+K`: at least 2 characters of a name, phone, plate or model.
+**Search** anywhere with `Ctrl+K`: at least 2 characters of a job number, name, phone, plate or model.
 
-The pages below describe the demo garage.
+## Job cards (owner, manager)
+
+A job card is the record of one visit, from arrival to delivery.
+
+| To do this        | Do this                                                                                              |
+| ----------------- | ---------------------------------------------------------------------------------------------------- |
+| Open one          | **New job card** → find the vehicle (or **Register the vehicle**) → complaints → **Create job card** |
+| Assign a mechanic | On the card: **Assign mechanic** or **Reassign**                                                     |
+| Move it on        | Press the button on the card, drag it on the board, or use its **⋯** menu                            |
+| Record approval   | When waiting for approval: choose how, write who agreed to what, **Record approval**                 |
+| Correct or cancel | **Edit details**, or **Cancel job** with a reason                                                    |
+| Hand it back      | **Record delivery** and confirm. The card is then closed for good                                    |
+| Find one          | **Job cards**: search number, plate or customer; filter; switch **Board** or **Table**               |
+| See past visits   | Open the vehicle or customer → **Service history**                                                   |
+
+A button that is greyed out has its reason written under it, for example an unfinished task.
+
+**If someone else saved first**, you are told, your text stays on screen, and you choose whether to save over the newer version.
+
+## For mechanics
+
+**Dashboard** lists your jobs, soonest delivery first. Open one, press **Start inspection**, write findings, **Save findings**, then **Start repair** (or **Ask for approval**). Mark each task **Done** or **Skip** it with a reason, then **Send to quality check**. An owner or manager takes it from there. You do not see customer names or phone numbers.
 
 ## Dashboard
 
-| To do this        | Do this                                                             |
-| ----------------- | ------------------------------------------------------------------- |
-| See one stage     | Click a stage in **Vehicles in the workshop**; click again to clear |
-| Act on a task     | Press **Open job** under **What to do next**                        |
-| Change the period | **Today**, **7 days**, **30 days** or **This month**                |
-| Switch the chart  | Click **Collected** or **Services completed**                       |
-| Read exact values | Hover over the chart, or press **Show as table**                    |
-
-## Job cards
-
-- **Search** by job number, registration, model, customer or mechanic. `ka 19 mc 4821` works.
-- Filter with the status buttons. Sort by clicking a column heading (a sort menu on phones).
-- Click a row for the details panel. `Esc` closes it.
+**Vehicles in the workshop** counts each stage; click one to list those jobs. Below are today's arrivals and deliveries, late and unassigned jobs, what is due next and what changed recently. No money is shown until invoicing exists. "Late" means the promised time has passed and the vehicle is not ready.
 
 ## Anywhere
 
 - **Search:** `Ctrl+K` (`Cmd+K` on a Mac). In the demo, try `priya`.
-- **New:** previews of quick actions. **Job card** opens a form that checks your input but saves nothing. Try: any vehicle, odometer `18420`, complaint `Front brake makes a noise`, today or a later date.
+- **New:** quick actions. In your garage, **Job card** opens the real form; in the demo it saves nothing.
 - **Bell:** the most urgent tasks.
 - **Sun or moon:** Light, Dark, or Same as device.
 - The button at the bottom of the sidebar narrows it. On a phone, use the menu button.
@@ -97,11 +106,11 @@ In the demo, press **New garage** in the top bar. Press **Busy garage** to go ba
 
 ## Real, demo or later
 
-| Kind      | What                                                                                            |
-| --------- | ----------------------------------------------------------------------------------------------- |
-| Real      | Accounts, garage setup, team, settings, customers, vehicles, odometer, search, dashboard counts |
-| Demo      | Job cards, money chart, stock, notifications, new job card form (all under `/demo`)             |
-| Not built | Job cards, estimates, parts, bills                                                              |
+| Kind      | What                                                                                                 |
+| --------- | ---------------------------------------------------------------------------------------------------- |
+| Real      | Accounts, garage setup, team, settings, customers, vehicles, odometer, job cards, search, dashboards |
+| Demo      | Money chart, stock, notifications, and everything under `/demo`                                      |
+| Not built | Estimates, parts, bills, payments, messages to customers                                             |
 
 ## If something goes wrong
 

@@ -1,12 +1,12 @@
 # Testing
 
-| Command                                  | What it checks                                                                 | Needs                                              |
-| ---------------------------------------- | ------------------------------------------------------------------------------ | -------------------------------------------------- |
-| `pnpm test`                              | API, web and AI unit tests                                                     | nothing                                            |
-| `pnpm test:integration`                  | Database, sign-in, tenancy, roles, customers, vehicles against real PostgreSQL | `pnpm db:up`                                       |
-| `pnpm test:e2e`                          | Whole app in Google Chrome                                                     | `pnpm db:up`, `pnpm build`, and `pnpm dev` stopped |
-| `pnpm lint`, `typecheck`, `format:check` | Code quality                                                                   | nothing                                            |
-| `pnpm secrets:staged`, `secrets:history` | Leaked secrets                                                                 | nothing                                            |
+| Command                                  | What it checks                                                                | Needs                                              |
+| ---------------------------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------- |
+| `pnpm test`                              | API, web and AI unit tests                                                    | nothing                                            |
+| `pnpm test:integration`                  | Database, sign-in, tenancy, roles, records, job cards against real PostgreSQL | `pnpm db:up`                                       |
+| `pnpm test:e2e`                          | Whole app in Google Chrome                                                    | `pnpm db:up`, `pnpm build`, and `pnpm dev` stopped |
+| `pnpm lint`, `typecheck`, `format:check` | Code quality                                                                  | nothing                                            |
+| `pnpm secrets:staged`, `secrets:history` | Leaked secrets                                                                | nothing                                            |
 
 ## Your data is safe
 

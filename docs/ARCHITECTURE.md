@@ -121,6 +121,77 @@ sequenceDiagram
 - **Validation:** the same Zod schemas in the form and the API. The database constraints are the last line.
 - **Demo:** searches only its invented records and never calls these endpoints.
 
+## Job cards
+
+`modules/jobs` holds them: `jobs.routes.ts` (who may call), `jobs.service.ts` (changes, each one transaction), `queries.ts` (reads) and `access.ts` (what this person may do on this card). The status rules are one pure function, `movesFor`, in `packages/shared/src/jobs.ts`.
+
+```mermaid
+stateDiagram-v2
+  [*] --> received
+  received --> inspection
+  inspection --> awaiting_approval
+  inspection --> in_progress: no approval needed
+  awaiting_approval --> in_progress: approval recorded
+  awaiting_approval --> inspection
+  in_progress --> awaiting_approval: reason
+  in_progress --> quality_check: no open task
+  quality_check --> ready: no open task
+  quality_check --> in_progress: reason
+  ready --> quality_check: reason
+  ready --> delivered
+  delivered --> [*]
+```
+
+`cancelled` can be reached, with a reason, from every unfinished stage except `ready` (send it back to quality check first).
+
+| From              | To                | Mechanic (own job) | Condition                   |
+| ----------------- | ----------------- | ------------------ | --------------------------- |
+| received          | inspection        | yes                |                             |
+| inspection        | awaiting_approval | yes                |                             |
+| inspection        | in_progress       | yes                | approval not required       |
+| awaiting_approval | in_progress       | yes                | approval recorded           |
+| awaiting_approval | inspection        | no                 |                             |
+| in_progress       | quality_check     | yes                | every task done or skipped  |
+| in_progress       | awaiting_approval | no                 | reason; clears old approval |
+| quality_check     | ready             | no                 | every task done or skipped  |
+| quality_check     | in_progress       | no                 | reason                      |
+| ready             | delivered         | no                 | confirmed on screen         |
+| ready             | quality_check     | no                 | reason                      |
+
+Owners and managers may make every move. Once a job needs approval, going back to inspection means asking for approval again.
+
+The API sends each job with its `moves` (and why any is blocked), so the website draws buttons and drop targets from the same answer the server enforces.
+
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant A as Express
+  participant D as PostgreSQL
+  B->>A: POST /job-cards/:id/transition {version, to}
+  A->>D: BEGIN, lock the job row
+  A->>D: count open tasks
+  A->>A: rules, role, version
+  alt allowed
+    A->>D: update job (version + 1), add history
+    A->>D: COMMIT
+    A-->>B: the job as it now is
+  else refused
+    A->>D: ROLLBACK
+    A-->>B: 403 or 409, the card goes back
+  end
+```
+
+| Decision                                      | Reason                                               | Trade-off                                    |
+| --------------------------------------------- | ---------------------------------------------------- | -------------------------------------------- |
+| One history table for status, people, notes   | One timeline, one query                              | Values are text, not typed per event         |
+| Customer and vehicle details copied onto card | A later sale or rename must not rewrite a past visit | A typo fixed later stays on old cards        |
+| Version number for edits, row lock for writes | Stale screens are refused; writes cannot interleave  | The person must reload and check             |
+| Service history is the job cards              | No second copy to keep in step                       | Parts and prices will join from later tables |
+| Board refetches every minute                  | Simple; no extra infrastructure                      | Not live; another person's move shows late   |
+| dnd-kit, plus a Move menu on every card       | Touch and keyboard need a way that is not dragging   | One small dependency                         |
+
+Phones show one stage at a time with the Move menu, without dragging.
+
 ## Future extension points
 
 - **Business features:** new folders in `apps/api/src/modules`, new tables in `packages/database`.

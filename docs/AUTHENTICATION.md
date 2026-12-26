@@ -60,8 +60,9 @@ The website also hides what a role cannot use, but that is convenience only. The
 | Invite, change roles, remove, see activity                            | yes   | no      | no       |
 | Change garage details                                                 | yes   | no      | no       |
 | Customers, their contact details, vehicles, odometer readings, search | yes   | yes     | no       |
-| Job cards, estimates, inventory, money, reports (later phases)        | yes   | yes     | no       |
-| Own assigned work (later phases)                                      | yes   | yes     | yes      |
+| Create, assign, approve, cancel and deliver job cards                 | yes   | yes     | no       |
+| Work on assigned jobs: findings, tasks, notes, workshop moves         | yes   | yes     | yes      |
+| Estimates, inventory, money, reports (later phases)                   | yes   | yes     | no       |
 
 A garage always keeps at least one owner, also when two owners act at the same moment (the owner rows are locked). Invitations offer manager or mechanic only; an owner can promote a member afterwards.
 

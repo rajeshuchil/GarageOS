@@ -36,7 +36,7 @@ Every request other than `GET`, `HEAD` or `OPTIONS` needs a trusted `Origin` hea
 
 ## Customers and vehicles
 
-All paths start with `/api/v1/garages/:garageId`. Owner and manager only. Mechanics get 403, non-members 404.
+All paths start with `/api/v1/garages/:garageId`. Owner and manager only, except `/search` (below). Mechanics get 403, non-members 404.
 
 | Method and path                               | Does                                                                                                                    |
 | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
@@ -51,12 +51,36 @@ All paths start with `/api/v1/garages/:garageId`. Owner and manager only. Mechan
 | `POST /customers/:id/archive`, `/restore`     | Same for `/vehicles/:id/...`                                                                                            |
 | `GET`, `POST /vehicles/:id/odometer`          | History; add `{ readingKm, readOn?, notes? }`                                                                           |
 | `POST /vehicles/:id/odometer/:readingId/void` | Mark wrong. Body `{ reason }`                                                                                           |
-| `GET /search?q=`                              | At least 2 characters; up to 5 customers and 6 vehicles                                                                 |
 | `GET /records-summary`                        | Active totals and the 5 newest of each                                                                                  |
 
 Conflicts (409): `DUPLICATE_PHONE` (`details.customers`; send `allowSharedPhone: true` to go ahead), `DUPLICATE_REGISTRATION` (`details.vehicleId`, `details.archived`), `HAS_ACTIVE_VEHICLES`, `CUSTOMER_ARCHIVED`, `ARCHIVED`, `ODOMETER_DECREASING`, `ODOMETER_OUT_OF_ORDER`. A future reading date is 400 `FUTURE_DATE`.
 
 The request log leaves out query strings, so searched phone numbers are not logged.
+
+## Job cards
+
+All paths start with `/api/v1/garages/:garageId`. A mechanic sees and changes only jobs assigned to them; any other job is 404, and customer details are `null`.
+
+| Method and path                      | Who       | Does                                                                                                                                               |
+| ------------------------------------ | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /job-cards`                     | everyone  | Page. `q`, `status=active\|closed\|all\|<status>`, `priority`, `mechanic`, `from`, `to`, `overdue`, `vehicleId`, `customerId`, `sort`, `direction` |
+| `GET /job-cards/board`               | everyone  | Six open stages, up to 20 cards each, with totals                                                                                                  |
+| `GET /job-cards/summary`             | everyone  | Dashboard counts, due next, recently updated                                                                                                       |
+| `GET /job-cards/mechanics`           | office    | Who can be assigned                                                                                                                                |
+| `POST /job-cards`                    | office    | Create. 201, or 200 when the same `requestId` is sent again                                                                                        |
+| `GET /job-cards/:id`                 | everyone  | Card with tasks, history and `may` (what you can do)                                                                                               |
+| `PATCH /job-cards/:id`               | see below | `version` plus changed fields. Mechanics: `findings` only                                                                                          |
+| `POST /job-cards/:id/assign`         | office    | `{ version, mechanicId, reason? }`; `null` unassigns                                                                                               |
+| `POST /job-cards/:id/transition`     | everyone  | `{ version, to, reason? }`. Cancelling is `to: "cancelled"`                                                                                        |
+| `POST /job-cards/:id/approval`       | office    | `{ version, method, note }`, a manually recorded approval                                                                                          |
+| `POST /job-cards/:id/tasks`          | everyone  | `{ title }`                                                                                                                                        |
+| `PATCH /job-cards/:id/tasks/:taskId` | everyone  | `{ status, skipReason? }`, only while in progress                                                                                                  |
+| `POST /job-cards/:id/notes`          | everyone  | `{ text }`                                                                                                                                         |
+| `GET /search?q=`                     | everyone  | Jobs; customers and vehicles only for the office                                                                                                   |
+
+"Office" means owner or manager. Every change answers with the whole card.
+
+Conflicts (409): `STALE_JOB` (`details.version`), `BLOCKED`, `INVALID_TRANSITION`, `WRONG_STAGE`, `JOB_CLOSED`, `ACTIVE_JOB_EXISTS` (`details.jobId`, `details.number`), `VEHICLE_MOVED`, `ARCHIVED`, `TOO_MANY_TASKS`, `HAS_ACTIVE_JOB` (when archiving a vehicle). 400: `REASON_REQUIRED`, `PAST_DELIVERY`.
 
 ## Better Auth endpoints used by the website
 

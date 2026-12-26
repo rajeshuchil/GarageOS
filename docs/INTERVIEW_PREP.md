@@ -147,3 +147,43 @@ The index stops bad data. The lock lets the second request see the first and ans
 ### A problem worth describing
 
 The generated migration created the composite foreign keys before the unique indexes they point to, which PostgreSQL does not accept. I read the SQL before applying it, reordered it, and tested it on an empty database and on a copy of the Phase 3 schema. _Lesson: review generated SQL._
+
+## Phase 5: job cards
+
+| Term                     | In GarageOS                                                                           |
+| ------------------------ | ------------------------------------------------------------------------------------- |
+| State machine            | A card moves only along listed arrows: a delivered card cannot go back to In progress |
+| Business rule validation | No quality check while "Check battery condition" is still pending                     |
+| Transaction, atomic      | Card, tasks, odometer reading, number and history are saved together or not at all    |
+| Race condition           | Two people create a card at once; the counter row lock gives 000007 and 000008        |
+| Pessimistic locking      | `SELECT ... FOR UPDATE` makes changes to one card queue up                            |
+| Optimistic locking, 409  | An edit sends `version: 4`; if the card is at 5 the API refuses with `STALE_JOB`      |
+| Deadlock                 | Two transactions each holding what the other wants; avoided by one lock order         |
+| Idempotency              | Double-clicking **Create job card** sends one `requestId` twice and makes one card    |
+| RBAC                     | Imran may send to quality check but not pass it                                       |
+| Snapshot                 | The card keeps "Arjun Shetty" even if the scooter is sold                             |
+| Cache invalidation       | After a move, the board, dashboard and history are refetched                          |
+| Optimistic UI update     | The dragged card moves at once, and goes back if the server says no                   |
+| Server pagination        | The table asks for 20 rows and a total                                                |
+
+**What is a state machine, using one visit?**
+Arjun's Activa is `received`. Imran starts `inspection`. It needs approval, so it waits in `awaiting_approval` until the desk records his phone call. Then `in_progress`, `quality_check`, `ready`, `delivered`. Each arrow is listed with who may take it and what must be true.
+
+**Why check the rules on the server if the buttons are already hidden?**
+Anyone can send a request without the website. Hiding is convenience; the API decides.
+
+**Optimistic or pessimistic locking?**
+Both, for different problems. The row lock lasts milliseconds and stops writes interleaving. The version number covers the minutes a person spends looking at an old screen, where holding a lock is impossible.
+
+**Why is a job number not just `MAX(number) + 1`?**
+Two transactions can read the same maximum. Updating one counter row makes the second wait.
+
+**Why copy the customer's name onto the card when there is a `customer_id`?**
+The id says which record; the copy says what was true that day.
+
+**How does a mechanic's access end after reassignment?**
+Every read and change compares `mechanic_id` with the signed-in user. After reassignment the card is 404 for them.
+
+### A bug worth describing
+
+Saving findings and then pressing the next button was refused as "someone else changed this job card", although only one person was working. The screen still held the old version until the refetch finished. A browser test found it. The fix puts the card returned by the save straight into the cache. _Lesson: after a write, use the server's answer._
