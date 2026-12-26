@@ -6,13 +6,18 @@ import './globals.css';
 import { Providers } from './providers';
 
 export const metadata: Metadata = {
-  title: 'GarageOS',
+  title: { default: 'GarageOS', template: '%s · GarageOS' },
   description: 'Garage management software for Indian workshops and service centres.',
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en-IN" className={`${GeistSans.variable} ${GeistMono.variable}`}>
+    // next-themes changes the class on <html> before React starts, which React would report.
+    <html
+      lang="en-IN"
+      className={`${GeistSans.variable} ${GeistMono.variable}`}
+      suppressHydrationWarning
+    >
       <body>
         <Providers>{children}</Providers>
       </body>

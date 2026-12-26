@@ -63,7 +63,7 @@ export function SystemStatus() {
   };
 
   return (
-    <section aria-labelledby="status-heading" className="bg-card mt-10 rounded-lg border">
+    <section aria-labelledby="status-heading" className="bg-card rounded-lg border">
       <div className="flex flex-wrap items-start justify-between gap-4 p-5">
         <div className="min-w-0 flex-1 basis-60">
           <h2 id="status-heading" className="font-semibold">
