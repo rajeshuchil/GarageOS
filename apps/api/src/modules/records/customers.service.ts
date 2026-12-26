@@ -1,6 +1,7 @@
 import { customers, vehicles } from '@garageos/database';
 import {
   createCustomerSchema,
+  customerSchema,
   normalizePhone,
   updateCustomerSchema,
   type CustomerDetail,
@@ -169,7 +170,8 @@ async function refuseSharedPhone(tx: Tx, garageId: string, phone: string, exclud
 }
 
 const columnsFrom = (input: z.output<typeof updateCustomerSchema>) => {
-  const { allowSharedPhone: _, ...fields } = input;
+  // The customer's own details; this also drops the "shared phone" confirmation.
+  const fields = customerSchema.parse(input);
   return {
     ...fields,
     normalizedPhone: normalizePhone(fields.phone)!,
