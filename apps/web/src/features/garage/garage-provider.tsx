@@ -2,15 +2,10 @@
 
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 import { demoSnapshot, newGarageSnapshot } from '@/demo/snapshot';
+import { DEMO_MODE_COOKIE, saveCookie } from '@/lib/preferences';
 import type { GarageSnapshot } from './types';
 
 export type DemoMode = 'populated' | 'new';
-export const DEMO_MODE_COOKIE = 'garageos-demo';
-
-export function saveCookie(name: string, value: string) {
-  document.cookie = `${name}=${value}; path=/; max-age=31536000; samesite=lax`;
-}
-
 interface GarageContext {
   snapshot: GarageSnapshot;
   mode: DemoMode;

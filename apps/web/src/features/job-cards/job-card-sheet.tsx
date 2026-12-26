@@ -20,7 +20,15 @@ export function JobCardSheet() {
   return (
     <Dialog open={!!view} onOpenChange={(open) => !open && openJob(null)}>
       {view && (
-        <DialogContent side="right">
+        <DialogContent
+          side="right"
+          className="outline-none"
+          // Focus the drawer itself, so an accidental Enter does not press an action.
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            (event.currentTarget as HTMLElement).focus();
+          }}
+        >
           <div className="border-b px-5 py-4 pr-14">
             <DialogTitle className="font-mono text-base font-semibold">
               {view.job.number}

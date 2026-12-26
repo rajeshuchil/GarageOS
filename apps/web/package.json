@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "node ../../scripts/with-env.mjs \"next dev --hostname localhost --port ${WEB_PORT:-3000}\"",
     "build": "node ../../scripts/with-env.mjs \"env NODE_ENV=production next build\"",
-    "start": "node ../../scripts/with-env.mjs \"env NODE_ENV=production next start --port ${WEB_PORT:-3000}\"",
+    "start": "node ../../scripts/with-env.mjs \"env NODE_ENV=production next start --hostname ${WEB_HOST:-localhost} --port ${WEB_PORT:-3000}\"",
     "lint": "eslint .",
     "typecheck": "next typegen && tsc",
     "test": "vitest run"

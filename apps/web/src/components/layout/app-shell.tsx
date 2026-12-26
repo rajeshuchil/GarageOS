@@ -5,17 +5,16 @@ import { usePathname } from 'next/navigation';
 import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
-import { saveCookie, useGarage, type DemoMode } from '@/features/garage/garage-provider';
+import { useGarage, type DemoMode } from '@/features/garage/garage-provider';
 import { JobCardSheet } from '@/features/job-cards/job-card-sheet';
 import { NewJobDialog } from '@/features/job-cards/new-job-dialog';
 import { formatDate } from '@/lib/format';
+import { saveCookie, SIDEBAR_COOKIE } from '@/lib/preferences';
 import { cn } from '@/lib/utils';
 import { CommandMenu } from './command-menu';
 import { NotificationMenu, QuickCreate, ThemeSwitcher, UserMenu } from './header-menus';
 import { pageTitle } from './nav-config';
 import { Sidebar, SidebarContent } from './sidebar';
-
-export const SIDEBAR_COOKIE = 'garageos-sidebar';
 
 /** True on Apple devices. The server cannot know, so it assumes false. */
 const useIsMac = () =>
@@ -141,10 +140,14 @@ const MODES: { value: DemoMode; label: string }[] = [
 function DemoBar() {
   const { mode, setMode, snapshot } = useGarage();
   return (
-    <div className="bg-warning-soft flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b px-3 py-1.5 text-[13px] sm:px-5">
-      <p>
-        <strong className="text-warning font-semibold">Demo data.</strong> Invented records as of{' '}
-        {formatDate(snapshot.today)}. Nothing is saved.
+    <div className="flex items-center justify-between gap-3 border-b px-3 py-1 text-xs sm:px-5">
+      <p className="text-muted-foreground min-w-0">
+        <strong className="bg-warning-soft text-warning rounded-sm px-1.5 py-0.5 font-semibold">
+          Demo data
+        </strong>
+        <span className="ml-2 hidden sm:inline">
+          Invented records as of {formatDate(snapshot.today)}. Nothing is saved.
+        </span>
       </p>
       <div role="group" aria-label="Demo preview" className="bg-card flex rounded-md border p-0.5">
         {MODES.map(({ value, label }) => (
@@ -154,7 +157,7 @@ function DemoBar() {
             aria-pressed={mode === value}
             onClick={() => setMode(value)}
             className={cn(
-              'h-7 rounded-sm px-2.5 text-xs font-medium',
+              'h-7 rounded-sm px-2.5 text-xs font-medium whitespace-nowrap',
               mode === value ? 'bg-foreground text-background' : 'text-muted-foreground',
             )}
           >

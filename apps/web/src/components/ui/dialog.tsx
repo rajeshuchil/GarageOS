@@ -2,7 +2,7 @@
 
 import { X } from 'lucide-react';
 import { Dialog as Primitive } from 'radix-ui';
-import type { ComponentProps } from 'react';
+import { useRef, type ComponentProps } from 'react';
 import { cn } from '@/lib/utils';
 
 // Radix handles focus trapping, Escape to close and returning focus to the trigger.
@@ -28,8 +28,14 @@ export function DialogContent({
   children,
   side = 'center',
   hideClose = false,
+  onOpenAutoFocus,
+  onCloseAutoFocus,
   ...props
 }: ComponentProps<typeof Primitive.Content> & { side?: keyof typeof SIDES; hideClose?: boolean }) {
+  // Radix gives focus back only to a <DialogTrigger>. Most of our dialogs are opened from
+  // code (a table row, Ctrl+K), so remember what had focus and return there on close.
+  const opener = useRef<HTMLElement | null>(null);
+
   return (
     <Primitive.Portal>
       <Primitive.Overlay className={overlay} />
@@ -39,6 +45,17 @@ export function DialogContent({
           SIDES[side],
           className,
         )}
+        onOpenAutoFocus={(event) => {
+          opener.current = document.activeElement as HTMLElement | null;
+          onOpenAutoFocus?.(event);
+        }}
+        onCloseAutoFocus={(event) => {
+          onCloseAutoFocus?.(event);
+          if (opener.current?.isConnected) {
+            event.preventDefault();
+            opener.current.focus();
+          }
+        }}
         {...props}
       >
         {children}
