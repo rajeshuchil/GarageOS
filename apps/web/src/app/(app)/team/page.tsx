@@ -1,21 +1,13 @@
-'use client';
+import type { Metadata } from 'next';
+import { Allowed } from '@/features/account/allowed';
+import { TeamPage } from '@/features/team/team-page';
 
-import { UserCog } from 'lucide-react';
-import { FeaturePage } from '@/components/shared/feature-page';
+export const metadata: Metadata = { title: 'Team' };
 
-export default function TeamPage() {
+export default function Page() {
   return (
-    <FeaturePage
-      title="Team"
-      description="The people who work in your garage and what each may do."
-      icon={UserCog}
-      emptyTitle="Team accounts are not built yet"
-      action="Invite mechanic"
-      phase={3}
-      abilities={[
-        'Give each mechanic their own sign-in',
-        'Keep money and settings visible to the owner only',
-      ]}
-    />
+    <Allowed permission="team:view">
+      <TeamPage />
+    </Allowed>
   );
 }
