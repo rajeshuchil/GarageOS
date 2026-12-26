@@ -1,5 +1,13 @@
+import { normalizeRegistration } from '@garageos/shared';
 import { formatRegistration } from '@/lib/format';
 import { cn } from '@/lib/utils';
+
+/** Spaced like a number plate when it is a standard one; otherwise exactly as entered. */
+export function plateText(registration: string) {
+  const compact = normalizeRegistration(registration);
+  const spaced = formatRegistration(compact);
+  return spaced === compact ? registration : spaced;
+}
 
 /** A vehicle registration drawn like an Indian number plate, the fastest way to spot a vehicle. */
 export function Plate({ registration, className }: { registration: string; className?: string }) {
@@ -11,7 +19,7 @@ export function Plate({ registration, className }: { registration: string; class
       )}
     >
       <span aria-hidden className="w-1 bg-[#1f4fa3]" />
-      <span className="px-1.5 py-1 tracking-wide">{formatRegistration(registration)}</span>
+      <span className="px-1.5 py-1 tracking-wide">{plateText(registration)}</span>
     </span>
   );
 }

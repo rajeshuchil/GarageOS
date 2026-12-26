@@ -9,6 +9,8 @@ export class ApiError extends Error {
     message: string,
     readonly status?: number,
     readonly requestId?: string,
+    /** Extra facts about a refusal, for example which vehicle already has a registration. */
+    readonly details?: unknown,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -69,7 +71,7 @@ async function call<T extends z.ZodType>(
       if (error.code === 'UNAUTHENTICATED' && typeof window !== 'undefined') {
         window.location.replace('/login');
       }
-      throw new ApiError(error.code, error.message, response.status, requestId);
+      throw new ApiError(error.code, error.message, response.status, requestId, error.details);
     }
   }
 

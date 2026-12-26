@@ -1,13 +1,8 @@
 import type { Metadata } from 'next';
-import { Allowed } from '@/features/account/allowed';
-import { VehiclesPlaceholder } from '@/features/placeholders/pages';
+import { VehiclesPage } from '@/features/records/vehicles-page';
 
 export const metadata: Metadata = { title: 'Vehicles' };
 
 export default function Page() {
-  return (
-    <Allowed permission="work:view-assigned">
-      <VehiclesPlaceholder />
-    </Allowed>
-  );
+  return <VehiclesPage />;
 }

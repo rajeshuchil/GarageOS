@@ -42,7 +42,10 @@ export const formatHour = (hour: number) =>
 
 /** KA19MC4821 → "KA 19 MC 4821" */
 export const formatRegistration = (registration: string) =>
-  registration.replace(/^([A-Z]{2})(\d{1,2})([A-Z]{1,3})(\d{1,4})$/, '$1 $2 $3 $4');
+  registration
+    .replace(/^([A-Z]{2})(\d{1,2})([A-Z]{1,3})(\d{1,4})$/, '$1 $2 $3 $4')
+    // Bharat series, for people who move between states: 22 BH 1234 AA.
+    .replace(/^(\d{2})BH(\d{4})([A-Z]{1,2})$/, '$1 BH $2 $3');
 
 export function addDays(day: string, amount: number) {
   const date = asDate(day);
