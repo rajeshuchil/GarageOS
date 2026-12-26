@@ -12,6 +12,7 @@ import {
   timestamp,
   uniqueIndex,
   uuid,
+  type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
 
 // Tables from "users" to "garageInvitations" are read and written by Better Auth, which finds
@@ -342,5 +343,171 @@ export const odometerReadings = pgTable(
     index('odometer_vehicle_time_idx').on(table.garageId, table.vehicleId, table.recordedAt),
     check('odometer_reading_range', sql`${table.readingKm} between 0 and 9999999`),
     check('odometer_source', sql`${table.source} in ('initial', 'manual', 'job_card')`),
+  ],
+);
+
+/** The last job number used by each garage. Updated inside the transaction that creates a job. */
+export const jobCounters = pgTable('job_counters', {
+  garageId: uuid('garage_id')
+    .primaryKey()
+    .references(() => garages.id, { onDelete: 'cascade' }),
+  lastNumber: integer('last_number').notNull(),
+});
+
+const personRef = (name: string) => uuid(name).references(() => users.id, { onDelete: 'set null' });
+
+/**
+ * One visit by one vehicle. The customer and vehicle details are copied at intake, so the card
+ * still says who came and in what after the vehicle is sold or the record is edited.
+ */
+export const jobCards = pgTable(
+  'job_cards',
+  {
+    id: id(),
+    garageId: garageRef(),
+    number: integer('number').notNull(),
+    vehicleId: uuid('vehicle_id').notNull(),
+    customerId: uuid('customer_id').notNull(),
+    customerName: text('customer_name').notNull(),
+    customerPhone: text('customer_phone').notNull(),
+    registrationNumber: text('registration_number').notNull(),
+    manufacturer: text('manufacturer').notNull(),
+    model: text('model').notNull(),
+    odometerKm: integer('odometer_km'),
+    serviceType: text('service_type').notNull(),
+    priority: text('priority').notNull(),
+    complaints: text('complaints').notNull(),
+    findings: optional('findings'),
+    status: text('status').notNull().default('received'),
+    /** Also checked by a database trigger to be a member of this garage. */
+    mechanicId: personRef('mechanic_id'),
+    mechanicName: text('mechanic_name'),
+    approvalRequired: boolean('approval_required').notNull().default(false),
+    approvedAt: time('approved_at'),
+    approvalMethod: text('approval_method'),
+    approvalNote: text('approval_note'),
+    approvedByName: text('approved_by_name'),
+    expectedDeliveryAt: time('expected_delivery_at'),
+    receivedAt: time('received_at').notNull().defaultNow(),
+    startedAt: time('started_at'),
+    readyAt: time('ready_at'),
+    deliveredAt: time('delivered_at'),
+    cancelledAt: time('cancelled_at'),
+    cancellationReason: optional('cancellation_reason'),
+    /** Goes up with every change to the card, so an out-of-date save can be refused. */
+    version: integer('version').notNull().default(1),
+    creationKey: uuid('creation_key').notNull(),
+    createdBy: createdBy(),
+    updatedBy: personRef('updated_by'),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'job_cards_vehicle_same_garage_fk',
+      columns: [table.garageId, table.vehicleId],
+      foreignColumns: [vehicles.garageId, vehicles.id],
+    }),
+    foreignKey({
+      name: 'job_cards_customer_same_garage_fk',
+      columns: [table.garageId, table.customerId],
+      foreignColumns: [customers.garageId, customers.id],
+    }),
+    uniqueIndex('job_cards_garage_id_idx').on(table.garageId, table.id),
+    uniqueIndex('job_cards_garage_number_idx').on(table.garageId, table.number),
+    uniqueIndex('job_cards_garage_creation_key_idx').on(table.garageId, table.creationKey),
+    // A vehicle can be in the workshop only once at a time.
+    uniqueIndex('job_cards_one_open_per_vehicle_idx')
+      .on(table.garageId, table.vehicleId)
+      .where(sql`${table.status} not in ('delivered', 'cancelled')`),
+    index('job_cards_garage_status_idx').on(table.garageId, table.status, table.receivedAt),
+    index('job_cards_garage_mechanic_idx').on(table.garageId, table.mechanicId, table.status),
+    index('job_cards_garage_vehicle_idx').on(table.garageId, table.vehicleId, table.receivedAt),
+    index('job_cards_garage_customer_idx').on(table.garageId, table.customerId, table.receivedAt),
+    index('job_cards_garage_received_idx').on(table.garageId, table.receivedAt),
+    check('job_cards_number_positive', sql`${table.number} > 0`),
+    check(
+      'job_cards_status',
+      sql`${table.status} in ('received', 'inspection', 'awaiting_approval', 'in_progress', 'quality_check', 'ready', 'delivered', 'cancelled')`,
+    ),
+    check('job_cards_priority', sql`${table.priority} in ('normal', 'high', 'urgent')`),
+    check(
+      'job_cards_service_type',
+      sql`${table.serviceType} in ('general_service', 'repair', 'inspection', 'other')`,
+    ),
+    check('job_cards_odometer_range', sql`${table.odometerKm} between 0 and 9999999`),
+    check(
+      'job_cards_delivered_time',
+      sql`(${table.status} = 'delivered') = (${table.deliveredAt} is not null) and ${table.deliveredAt} >= ${table.receivedAt}`,
+    ),
+    check(
+      'job_cards_cancelled_reason',
+      sql`(${table.status} = 'cancelled') = (${table.cancelledAt} is not null) and (${table.status} <> 'cancelled' or length(trim(${table.cancellationReason})) > 0)`,
+    ),
+  ],
+);
+
+const jobRef = (name: string, table: { garageId: AnyPgColumn; jobCardId: AnyPgColumn }) =>
+  foreignKey({
+    name,
+    columns: [table.garageId, table.jobCardId],
+    foreignColumns: [jobCards.garageId, jobCards.id],
+  }).onDelete('cascade');
+
+export const jobTasks = pgTable(
+  'job_card_tasks',
+  {
+    id: id(),
+    garageId: garageRef(),
+    jobCardId: uuid('job_card_id').notNull(),
+    title: text('title').notNull(),
+    status: text('status').notNull().default('pending'),
+    skipReason: optional('skip_reason'),
+    position: integer('position').notNull(),
+    completedAt: time('completed_at'),
+    completedByName: text('completed_by_name'),
+    createdBy: createdBy(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    jobRef('job_card_tasks_same_garage_fk', table),
+    index('job_card_tasks_card_idx').on(table.garageId, table.jobCardId, table.position),
+    check(
+      'job_card_tasks_status',
+      sql`${table.status} in ('pending', 'in_progress', 'completed', 'skipped')`,
+    ),
+    check(
+      'job_card_tasks_skip_reason',
+      sql`${table.status} <> 'skipped' or length(trim(${table.skipReason})) > 0`,
+    ),
+  ],
+);
+
+/** The history of a job card: status changes, assignments, approvals and work notes. */
+export const jobEvents = pgTable(
+  'job_card_events',
+  {
+    id: id(),
+    garageId: garageRef(),
+    jobCardId: uuid('job_card_id').notNull(),
+    type: text('type').notNull(),
+    fromValue: text('from_value'),
+    toValue: text('to_value'),
+    note: optional('note'),
+    actorId: personRef('actor_id'),
+    /** Kept as written, so history still names people who have left. */
+    actorName: text('actor_name').notNull(),
+    createdAt: time('created_at')
+      .notNull()
+      .default(sql`clock_timestamp()`),
+  },
+  (table) => [
+    jobRef('job_card_events_same_garage_fk', table),
+    index('job_card_events_card_idx').on(table.garageId, table.jobCardId, table.createdAt),
+    check(
+      'job_card_events_type',
+      sql`${table.type} in ('created', 'status', 'assignment', 'approval', 'update', 'task', 'note')`,
+    ),
   ],
 );

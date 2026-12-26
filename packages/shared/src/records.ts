@@ -261,11 +261,6 @@ export const vehiclePageSchema = page(vehicleSummarySchema).extend({
   manufacturers: z.array(z.string()),
 });
 
-export const searchResultSchema = z.object({
-  customers: z.array(customerSummarySchema),
-  vehicles: z.array(vehicleSummarySchema),
-});
-
 export const recordsSummarySchema = z.object({
   customers: z.number(),
   vehicles: z.number(),
