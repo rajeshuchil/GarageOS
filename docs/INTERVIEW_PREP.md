@@ -74,3 +74,45 @@ Tailwind breakpoints switch the sidebar to a drawer and the table to a list. Con
 
 **Unit tests or browser tests?**
 Unit tests (Vitest) check calculations quickly. Browser tests (Playwright) check what a user does, such as searching and reloading, and fail on console errors.
+
+## Phase 3: accounts and tenancy
+
+**Authentication or authorization?**
+Authentication proves who you are (email and password). Authorization decides what you may do. A mechanic is authenticated, but not authorized to see invoices.
+
+**How are passwords stored?**
+As a salted, deliberately slow hash (scrypt). At sign-in we hash what was typed and compare. A stolen database does not reveal the passwords directly.
+
+**Sessions or JWTs?**
+We use a session: the cookie holds a random token and the server looks it up. We can end it at once, for sign-out or a password reset. A JWT is checked without a lookup, but is hard to cancel before it expires.
+
+**Why an HttpOnly cookie, not localStorage?**
+Page scripts cannot read an HttpOnly cookie, so an injected script cannot copy it.
+
+**What is CSRF, and CORS?**
+The browser attaches cookies automatically, so another website could try to send a request as you: that is CSRF. We use `SameSite=Lax` and check the `Origin` of every change. CORS is the browser rule about which websites may read our API's answers.
+
+**What is middleware?**
+A function that runs before the route handler. Ours runs in order: signed in, member of this garage, role allows it.
+
+**What is RBAC?**
+Permissions are given to roles, and people get roles. One table in `roles.ts` answers every question, so rules are not scattered through the code.
+
+**How do you stop one garage seeing another?**
+The garage ID in the address is checked against the membership table on every request, and every query filters by it. A stranger gets 404, so IDs cannot be probed. Tests with two garages try to cross the line.
+
+**What do foreign keys and transactions do here?**
+A foreign key stops a membership pointing at a user or garage that does not exist. A transaction makes "create garage, add owner, save profile" succeed or fail together.
+
+**How do you protect the last owner when two requests arrive together?**
+Inside a transaction, `SELECT ... FOR UPDATE` locks the owner rows. The second request waits, then sees there is only one owner and is refused.
+
+**What makes garage creation idempotent?**
+The form creates one request ID and the database keeps it unique. A double click or a retry returns the same garage.
+
+**How do invitations expire, and why rate limit?**
+The row stores an expiry time that is checked when the link is used. Rate limiting slows password guessing and email flooding.
+
+### A bug worth describing
+
+The team list sent every pending invitation's ID to managers. That ID is the secret in the invitation link, so a manager could have registered as the invited person. I wrote a test that failed, then sent the ID only to owners. _Lesson: check what a response contains, not only who may call it._

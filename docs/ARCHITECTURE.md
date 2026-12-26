@@ -5,7 +5,7 @@
 ```mermaid
 flowchart LR
   Browser["Browser"] -->|pages| Web["Next.js<br/>apps/web :3000"]
-  Browser -->|"JSON over REST"| API["Express API<br/>apps/api :4000"]
+  Web -->|"forwards /api/*"| API["Express API<br/>apps/api :4000"]
   API -->|"SQL through Drizzle"| DB[("PostgreSQL + pgvector<br/>:5433")]
   API -->|"HTTP, optional"| AI["FastAPI<br/>services/ai :8000"]
 ```
@@ -30,7 +30,7 @@ flowchart LR
 
 | Folder in `apps/web/src` | Holds                                                               |
 | ------------------------ | ------------------------------------------------------------------- |
-| `app/`                   | Routes. `(app)/` pages share one layout: sidebar and top bar        |
+| `app/`                   | Routes: `(auth)/` sign-in screens, `(app)/` your garage, `demo/`    |
 | `components/ui/`         | Basic controls (button, dialog, menu, field), Shadcn style on Radix |
 | `components/shared/`     | GarageOS pieces: panel, page header, empty state, status badge      |
 | `components/layout/`     | App shell, sidebar, header menus, `Ctrl+K` search                   |
@@ -38,18 +38,19 @@ flowchart LR
 | `demo/`                  | Invented records                                                    |
 | `lib/`                   | Formatting (rupees, dates, plates), preferences, API client         |
 
-`/` redirects to `/dashboard`. The Phase 1 status screen is at `/system-status` and still calls the real API.
+`/` redirects to `/dashboard`, which sends signed-out visitors to `/login`. The status screen is at `/system-status`.
 
 ### Data flow
 
 ```text
-demo/snapshot.ts -> GarageProvider -> selectors.ts -> components
+real:  session cookie -> GET /me -> (app)/layout -> GarageProvider with an empty snapshot
+demo:  demo/snapshot.ts -> GarageProvider -> selectors.ts -> components
 ```
 
-- A **snapshot** holds the raw records. Every total is calculated from it in `features/garage/selectors.ts`, so figures cannot contradict each other.
+- A **snapshot** holds the raw records, and every total is calculated from it in `features/garage/selectors.ts`. A real garage has an empty one until later phases store customers and jobs, so it shows setup steps and no figures.
+- Team and settings data are loaded with TanStack Query. Query keys include the garage ID.
+- Signing out and switching garage load a new page, so nothing cached survives.
 - Money is stored as whole paise. Days are `YYYY-MM-DD` in IST.
-- The data is generated from a fixed seed and date, so the server and browser render the same thing.
-- **Moving to the real API:** `GarageProvider` will load these shapes with TanStack Query. The dashboard will need loading and error states then. Totals that affect money will be calculated on the server, not in the browser.
 
 ### State and preferences
 
@@ -59,24 +60,14 @@ demo/snapshot.ts -> GarageProvider -> selectors.ts -> components
 
 ## API conventions
 
-```json
-{ "success": true, "data": {}, "requestId": "..." }
-{ "success": false, "error": { "code": "NOT_READY", "message": "..." }, "requestId": "..." }
-```
-
-| Endpoint                      | Meaning                                               | Codes    |
-| ----------------------------- | ----------------------------------------------------- | -------- |
-| `GET /api/v1/health`          | The process is running (liveness)                     | 200      |
-| `GET /api/v1/health/ready`    | It can do real work: the database answers (readiness) | 200, 503 |
-| `GET /api/v1/health/services` | Status of each service, for the status screen         | 200      |
-
-Failure reasons go to the server log only. The `requestId` in a response matches the log line.
+Standard response format and every endpoint: [API.md](API.md).
 
 ### Inside `apps/api/src`
 
 - `server.ts` starts and stops the process; `app.ts` builds the Express app, so tests can use it without opening a port.
 - `config/` validates settings; `middleware/` handles logging and errors.
-- `modules/<feature>/` holds one feature each. New features split into routes (HTTP), service (rules) and database queries.
+- `auth/` configures Better Auth; `middleware/access.ts` checks session, membership and permission.
+- `modules/<feature>/` holds one feature each. Routes handle HTTP; services hold rules and database queries.
 
 ## Decisions
 
@@ -90,18 +81,18 @@ Failure reasons go to the server log only. The `requestId` in a response matches
 | PostgreSQL in a Docker volume                    | PostgreSQL cannot store data on an NTFS drive                                                                           |
 | Local servers listen on 127.0.0.1 only           | Others on the same Wi-Fi cannot connect                                                                                 |
 
-## Authentication (selected for Phase 3, not implemented)
+## Authentication and tenancy
 
-**Better Auth**, running inside Express.
+Details and diagrams: [AUTHENTICATION.md](AUTHENTICATION.md).
 
-|                        | Better Auth             | Auth.js                                                  |
-| ---------------------- | ----------------------- | -------------------------------------------------------- |
-| Express 5 support      | Documented Node handler | `@auth/express`, still at version 0.x                    |
-| Drizzle                | Official adapter        | Official adapter                                         |
-| Garage teams and roles | Organization plugin     | Must be built by hand                                    |
-| Project status         | Active                  | v5 still in beta; now maintained by the Better Auth team |
-
-Things to remember in Phase 3: mount its handler **before** `express.json()`, allow credentials in CORS, add rate limiting, and decide how its "organization" maps to our `garages` table.
+| Decision                                              | Reason                                                              | Trade-off                                         |
+| ----------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------- |
+| Better Auth, not Auth.js                              | Documented Express handler, Drizzle adapter, ready-made invitations | The library shapes some table columns             |
+| Its "organization" is our `garages` table             | One record per garage, no copies to keep in step                    | Better Auth's field names are mapped in `auth.ts` |
+| Business details in `garage_profiles`, one per garage | They can be `NOT NULL` without affecting the library's inserts      | One join                                          |
+| Website proxies `/api`                                | Same-origin cookies, no API address in the browser                  | One extra hop; see rate limiting limitation       |
+| Garage ID in the URL, checked every request           | Explicit; two tabs cannot mix up garages                            | One membership query per request                  |
+| Role change and removal written by us                 | Needs a lock so the last owner cannot be lost                       | Some code the plugin also offers                  |
 
 ## Future extension points
 

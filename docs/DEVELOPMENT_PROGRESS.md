@@ -8,8 +8,36 @@ Handover notes for future sessions. Read `CLAUDE.md` first, then this file.
 | ------------------------------ | -------------------------------------------------------------------- |
 | 1. Foundation and database     | **Complete** (26 December 2026). Phase 0 planning was merged into it |
 | 2. Design system and dashboard | **Complete** (26 December 2026), frontend with demo data             |
-| 3. Sign-in and workspaces      | Next; needs the owner's go-ahead                                     |
-| 4 to 12                        | Not started                                                          |
+| 3. Sign-in and workspaces      | **Complete** (26 December 2026)                                      |
+| 4. Customers and vehicles      | Next; needs the owner's go-ahead                                     |
+| 5 to 12                        | Not started                                                          |
+
+## Implemented in Phase 3
+
+- Better Auth in Express: sign-up, sign-in, sign-out, password reset and change, sessions, rate limits
+- Garage setup, several garages per person, switching
+- Owner, manager and mechanic roles; invitations; team and settings pages; activity records
+- Server-side garage isolation (`requireGarage`)
+- Demo garage moved to `/demo`; new garages start empty
+
+See [AUTHENTICATION.md](AUTHENTICATION.md), including its limitations, and [TESTING.md](TESTING.md).
+
+### Test results (26 December 2026)
+
+| Check                                   | Kind                                    | Result    |
+| --------------------------------------- | --------------------------------------- | --------- |
+| API unit tests                          | Mocked                                  | 33 passed |
+| Web tests                               | Unit and component                      | 22 passed |
+| AI service tests                        | In-process                              | 4 passed  |
+| Database, accounts, tenancy             | Real PostgreSQL, temporary databases    | 47 passed |
+| Browser tests                           | Real Chrome, production build, real API | 29 passed |
+| Lint, types, format, build, secret scan | Static                                  | Passed    |
+
+CI on GitHub has not been observed for this work.
+
+## Before any deployment
+
+Add an email provider; pass the real visitor address through the proxy for rate limiting; decide whether to require confirmed email; serve over HTTPS.
 
 ## Implemented in Phase 2
 
@@ -66,14 +94,15 @@ The reasons behind the main choices are in [ARCHITECTURE.md](ARCHITECTURE.md#dec
 - The project drive is NTFS, so `chmod` has no effect and `.env` cannot be made private to one user.
 - `pnpm dev` prints "Command failed" after `Ctrl+C`. This is harmless.
 - ESLint 9 is marked deprecated on npm. Move to 10 when the React plugin used by `eslint-config-next` supports it.
-- No rate limiting yet. Add it in Phase 3, together with sign-in.
+- Rate limits are shared by all visitors behind the proxy, and only sign-in routes have them.
 
 ## Notes for future sessions
 
 - Use Node.js 24 (`nvm use`). The computer's default is 20, which is too old for this project.
 - Port 5432 belongs to a separate PostgreSQL on this computer. Never touch it; ours is 5433.
 - Keep downloads small and check free space with `df -h /`.
-- Install the remaining approved libraries only in the phase that needs them (Better Auth, Redis, BullMQ).
+- Install the remaining approved libraries only in the phase that needs them (Redis, BullMQ).
+- Every new garage route goes behind `requireGarage` and `requirePermission`, and every query filters by `garage_id`. Add a two-garage test for it.
 - Shadcn's registry version of components may import a package named `cn`. Change that import to `@/lib/utils`.
 - Money, multi-tenancy and migration rules are in [DATABASE.md](DATABASE.md).
-- `docs/API.md`, `AI_ARCHITECTURE.md` and `TESTING.md` do not exist yet. Create each when there is something to document.
+- `docs/AI_ARCHITECTURE.md` does not exist yet. Create it when there is something to document.

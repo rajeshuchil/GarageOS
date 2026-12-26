@@ -1,16 +1,46 @@
 # User Guide
 
-Everything you see except **System status** is **demo data**: an invented garage, Coastal Motors, fixed at 26 December 2026. Nothing you type is saved.
+Your own garage is real: accounts, the team and settings are saved. The **demo garage** at `/demo` is invented data, fixed at 26 December 2026, and saves nothing.
 
 ## Start
 
 ```bash
 cd /media/rajesh/D/GarageOS
 nvm use
-pnpm dev:web          # the website only; enough for the demo
+pnpm db:up
+pnpm dev
 ```
 
-Open <http://localhost:3000>. It goes to the dashboard. For the live status page, run `pnpm db:up` and `pnpm dev` instead.
+Open <http://localhost:3000>.
+
+## Create your garage
+
+1. **Create an account:** name, email, password twice. Press **Create account**.
+2. **Your garage:** name, type and mobile number. Press **Continue**.
+3. **Location:** address, city, PIN, state and contact email. Press **Continue**.
+4. Check the details and press **Create garage**. You are the owner.
+
+If you close the page halfway, sign in again; what you typed is still there.
+
+## Invite your team (owner)
+
+1. Open **Team**, enter their email, choose Mechanic or Manager, press **Send invitation**.
+2. No email is sent yet. Press **Open the development emails** and copy the link to them. To try it yourself, open it in a private window.
+3. They create an account with that email and press **Join**.
+
+On the same page you can change a role, **Remove** someone, or **Cancel** an invitation.
+
+## Settings
+
+- **Your profile:** change your name, or confirm your email.
+- **Password:** needs your current password. Other devices are signed out.
+- **Garage details:** only the owner can edit. Press **Save garage details**.
+
+## Your account
+
+The round button at the top right switches garage, adds another garage, opens the demo and signs out. **Forgot password?** is on the sign-in page.
+
+The pages below describe the demo garage. In your own garage they stay empty until their phase is built.
 
 ## Dashboard
 
@@ -34,23 +64,24 @@ Open <http://localhost:3000>. It goes to the dashboard. For the live status page
 - **New:** previews of quick actions. **Job card** opens a form that checks your input but saves nothing. Try: any vehicle, odometer `18420`, complaint `Front brake makes a noise`, today or a later date.
 - **Bell:** the most urgent tasks.
 - **Sun or moon:** Light, Dark, or Same as device.
-- **RU:** Settings and System status.
 - The button at the bottom of the sidebar narrows it. On a phone, use the menu button.
 
 ## See a brand-new garage
 
-Press **New garage** in the demo bar to see the six setup steps. Press **Busy garage** to go back. The choice is remembered.
+In the demo, press **New garage** in the top bar. Press **Busy garage** to go back. **Exit demo** returns to your own garage.
 
 ## Real, demo or later
 
-| Kind      | What                                                                                 |
-| --------- | ------------------------------------------------------------------------------------ |
-| Real      | System status page; theme, sidebar and demo-view preferences                         |
-| Demo      | Dashboard, job cards, search, notifications, new job card form                       |
-| Not built | Saving anything, sign-in, and the other menu pages (each says which phase brings it) |
+| Kind      | What                                                                                       |
+| --------- | ------------------------------------------------------------------------------------------ |
+| Real      | Accounts, garage setup, team, settings, system status, preferences                         |
+| Demo      | Dashboard figures, job cards, search, notifications, new job card form (all under `/demo`) |
+| Not built | Customers, vehicles, job cards, parts, bills (each page says which phase brings it)        |
 
 ## If something goes wrong
 
-- **The page does not load:** check `pnpm dev:web` is still running.
-- **"Not connected" on System status:** the API is not running; run `pnpm dev`.
+- **Cannot sign in or register:** run `pnpm db:up`, then `pnpm dev`.
+- **The API stops with "BETTER_AUTH_SECRET":** run `pnpm setup:secrets`.
+- **"Too many attempts":** wait one minute.
+- **No development email:** the list empties when the API restarts. Ask for a new link.
 - **Port 3000 is busy:** stop the other program or change `WEB_PORT` in `.env` and the addresses that mention it.

@@ -4,18 +4,30 @@ PostgreSQL 16 with pgvector, running in Docker. The schema is in [`packages/data
 
 ## Current schema
 
-One table, `garages`. Each row is one tenant, meaning one garage business.
+```mermaid
+erDiagram
+  users ||--o{ sessions : has
+  users ||--o{ accounts : has
+  users ||--o{ garage_members : "belongs through"
+  garages ||--o{ garage_members : has
+  garages ||--|| garage_profiles : describes
+  garages ||--o{ garage_invitations : sends
+  garages ||--o{ activity_logs : records
+```
 
-| Column                     | Type        | Notes                                                                  |
-| -------------------------- | ----------- | ---------------------------------------------------------------------- |
-| `id`                       | uuid        | Primary key, generated                                                 |
-| `name`                     | text        | Cannot be blank                                                        |
-| `slug`                     | text        | Unique, lowercase, e.g. `sri-balaji-motors`                            |
-| `timezone`                 | text        | Default `Asia/Kolkata`, for display only                               |
-| `currency`                 | char(3)     | Default `INR`                                                          |
-| `created_at`, `updated_at` | timestamptz | Stored in UTC. `updated_at` is set by Drizzle, not by hand-written SQL |
+| Table                | Holds                                                                     | Rules worth knowing                                                                                    |
+| -------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `garages`            | One tenant: name, unique slug, currency, time zone                        | Name not blank                                                                                         |
+| `garage_profiles`    | Business type, phone, email, address, PIN, optional description and GSTIN | One per garage; phone and PIN checked; `creation_key` unique, so a repeated request creates one garage |
+| `users`              | Name, unique email, whether confirmed                                     |                                                                                                        |
+| `accounts`           | Password **hash** (never the password)                                    |                                                                                                        |
+| `sessions`           | Token, expiry, active garage                                              |                                                                                                        |
+| `verifications`      | Short-lived reset tokens                                                  |                                                                                                        |
+| `garage_members`     | Who works where, and as what                                              | Unique per garage and user; role must be owner, manager or mechanic                                    |
+| `garage_invitations` | Email, role, status, expiry, inviter                                      | Role checked                                                                                           |
+| `activity_logs`      | Who did what, to which record                                             | No passwords, tokens or links                                                                          |
 
-The `vector` extension is enabled but no column uses it yet. The table `drizzle.__drizzle_migrations` records which migrations have run.
+Migration `0002_auth_and_workspaces.sql` added everything except `garages`, which gained two unused columns that Better Auth expects. Nothing was dropped. The `vector` extension is enabled but no column uses it yet.
 
 ## Changing the schema
 
@@ -45,14 +57,14 @@ docker compose exec postgres psql -U garageos -d garageos_dev -c '\dt'
 - Operations that change several rows, such as issuing a part and reducing stock, use one transaction.
 - Add an index for each foreign key and common filter, normally starting with `garage_id`.
 
-## Multi-tenancy plan (from Phase 3)
+## Multi-tenancy
 
-All garages share the same tables. Every business table will have a required `garage_id`.
+All garages share the same tables. Every business table has a required `garage_id`.
 
-1. The API takes the garage from the signed-in user's membership, never from the request body.
-2. Every query filters by `garage_id`.
-3. Unique rules are per garage, e.g. `UNIQUE (garage_id, invoice_number)`.
-4. Links between tables include `garage_id`, so a job card cannot point to another garage's vehicle.
-5. Tests try to read and change another garage's data and must fail.
+1. The API accepts a garage ID only after finding the signed-in user's membership of it.
+2. Every query filters by that `garage_id`.
+3. Integration tests try to read and change another garage's data and must fail.
 
-PostgreSQL Row-Level Security is a possible second layer of protection, to be decided in Phase 3.
+Rules for the tables of later phases: unique rules are per garage, such as `UNIQUE (garage_id, invoice_number)`, and links between tables include `garage_id`, so a job card cannot point to another garage's vehicle.
+
+PostgreSQL Row-Level Security is **not** used. It could be added as a second layer of protection.

@@ -6,14 +6,15 @@ Garage management software for Indian automobile garages, motorcycle workshops a
 
 ## Current status
 
-**Phases 1 (foundation) and 2 (frontend) are complete.** The interface runs on demo data; nothing is saved yet.
+**Phases 1 (foundation), 2 (frontend) and 3 (accounts) are complete.**
 
-| Working now                                      | Planned, not built                                  |
-| ------------------------------------------------ | --------------------------------------------------- |
-| Dashboard and app shell, on demo data            | Sign-in, garage workspaces                          |
-| Status page and Express health endpoints         | Customers, vehicles, job cards, estimates           |
-| PostgreSQL with migrations and a `garages` table | Inventory, invoices, payments, reminders            |
-| FastAPI service with a health endpoint           | AI invoice reading, parts matching, semantic search |
+| Working now                                    | Planned, not built                                  |
+| ---------------------------------------------- | --------------------------------------------------- |
+| Sign-up, sign-in, password recovery            | Customers, vehicles, job cards, estimates           |
+| Garage setup, several garages per person       | Inventory, invoices, payments, reminders            |
+| Owner, manager and mechanic roles; invitations | Real email delivery                                 |
+| Profile and garage settings                    | AI invoice reading, parts matching, semantic search |
+| Demo garage with invented data at `/demo`      |                                                     |
 
 Details: [development progress](docs/DEVELOPMENT_PROGRESS.md).
 
@@ -39,7 +40,7 @@ cd /media/rajesh/D/GarageOS
 nvm install              # uses the version in .nvmrc
 corepack enable pnpm     # once per Node.js version
 cp .env.example .env     # local settings, ignored by Git
-pnpm setup:project       # installs JavaScript and Python packages
+pnpm setup:project       # installs packages and creates your sign-in secret
 pnpm db:up               # starts PostgreSQL
 pnpm db:migrate          # creates the tables
 ```
@@ -52,7 +53,7 @@ pnpm db:up
 pnpm dev                 # website, API and AI service together
 ```
 
-Open <http://localhost:3000>. To stop, press `Ctrl+C`, then run `pnpm db:down`. Your data is kept. pnpm prints "Command failed" after `Ctrl+C`; this is harmless.
+Open <http://localhost:3000> and create an account. Emails are not sent; read them at <http://localhost:3000/dev/emails>. To stop, press `Ctrl+C`, then run `pnpm db:down`. Your data is kept. pnpm prints "Command failed" after `Ctrl+C`; this is harmless.
 
 > `docker compose down -v` **deletes the database**. Do not add `-v` unless you want that.
 
@@ -64,18 +65,19 @@ Open <http://localhost:3000>. To stop, press `Ctrl+C`, then run `pnpm db:down`. 
 | `pnpm db:generate`                       | Create a migration after changing the schema              |
 | `pnpm db:migrate`                        | Apply new migrations                                      |
 | `pnpm db:studio`                         | Browse the database in the browser                        |
+| `pnpm setup:secrets`                     | Create the sign-in secret, if it is missing               |
 | `pnpm lint`, `typecheck`, `format:check` | Check code quality                                        |
 | `pnpm format`                            | Fix formatting                                            |
 | `pnpm test`                              | Unit tests; needs no running services                     |
 | `pnpm test:integration`                  | Tests against real PostgreSQL; needs `pnpm db:up`         |
-| `pnpm test:e2e`                          | Browser tests; needs `pnpm build` and Google Chrome       |
+| `pnpm test:e2e`                          | Browser tests; see [testing](docs/TESTING.md)             |
 | `pnpm build`                             | Production build                                          |
 | `pnpm secrets:staged`                    | Look for secrets in staged files; run before every commit |
 | `pnpm secrets:history`                   | Look for secrets in all commits                           |
 
 ## Configuration
 
-All settings live in one `.env` file in the project root. [`.env.example`](.env.example) explains each one.
+Settings live in one `.env` file in the project root; [`.env.example`](.env.example) explains each one. The sign-in secret is kept outside the project, in `~/.config/garageos/secrets.env`.
 
 - **Never put a real key in `.env.example`.** It is committed to Git; `.env` is not.
 - If a port is taken, change it in `.env`, along with the addresses that mention it. The comments say which.
@@ -95,4 +97,4 @@ docs                Documentation
 
 ## Documentation
 
-[User guide](docs/USER_GUIDE.md) · [UI and UX](docs/UI_UX_PLAN.md) · [Architecture](docs/ARCHITECTURE.md) · [Database](docs/DATABASE.md) · [Progress](docs/DEVELOPMENT_PROGRESS.md) · [Interview preparation](docs/INTERVIEW_PREP.md)
+[User guide](docs/USER_GUIDE.md) · [Sign-in and permissions](docs/AUTHENTICATION.md) · [API](docs/API.md) · [Testing](docs/TESTING.md) · [UI and UX](docs/UI_UX_PLAN.md) · [Architecture](docs/ARCHITECTURE.md) · [Database](docs/DATABASE.md) · [Progress](docs/DEVELOPMENT_PROGRESS.md) · [Interview preparation](docs/INTERVIEW_PREP.md)
