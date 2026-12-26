@@ -120,7 +120,17 @@ export function MoneyPanel({ range, className }: { range: RangeKey; className?: 
             {name}, this period
           </span>
           <span className="flex items-center gap-1.5">
-            <span aria-hidden className="w-3 border-t-2 border-dashed border-(--chart-previous)" />
+            <svg aria-hidden width="18" height="2" className="shrink-0">
+              <line
+                x1="0"
+                y1="1"
+                x2="18"
+                y2="1"
+                stroke="var(--chart-previous)"
+                strokeWidth="2"
+                strokeDasharray="5 4"
+              />
+            </svg>
             {comparedWith[0]!.toUpperCase() + comparedWith.slice(1)}
           </span>
         </p>
