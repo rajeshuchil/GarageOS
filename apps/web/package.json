@@ -9,7 +9,8 @@
     "start": "node ../../scripts/with-env.mjs \"env NODE_ENV=production next start --hostname ${WEB_HOST:-localhost} --port ${WEB_PORT:-3000}\"",
     "lint": "eslint .",
     "typecheck": "next typegen && tsc",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@garageos/shared": "workspace:*",
