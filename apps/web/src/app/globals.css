@@ -1,33 +1,105 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 
-/* Colour names used by Shadcn/UI. The full design system arrives in Phase 2. */
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * GarageOS design tokens. Components use the names (bg-card, text-warning),
+ * never raw colours, so light and dark mode are changed only here.
+ * See docs/UI_UX_PLAN.md.
+ */
 :root {
   --radius: 0.5rem;
-  --background: oklch(0.975 0.003 240);
-  --foreground: oklch(0.23 0.015 250);
+
+  --background: oklch(0.968 0.004 250);
+  --foreground: oklch(0.22 0.018 255);
   --card: oklch(1 0 0);
   --card-foreground: var(--foreground);
-  --popover: var(--card);
+  --popover: oklch(1 0 0);
   --popover-foreground: var(--foreground);
-  --primary: oklch(0.37 0.06 245);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.95 0.005 240);
+  --primary: oklch(0.47 0.15 257);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.948 0.006 250);
   --secondary-foreground: var(--foreground);
-  --muted: var(--secondary);
-  --muted-foreground: oklch(0.48 0.015 250);
-  --accent: var(--secondary);
+  --muted: oklch(0.955 0.005 250);
+  --muted-foreground: oklch(0.47 0.018 255);
+  --accent: oklch(0.945 0.008 250);
   --accent-foreground: var(--foreground);
-  --destructive: oklch(0.53 0.19 27);
-  --success: oklch(0.5 0.12 152);
-  --border: oklch(0.89 0.006 240);
-  --input: var(--border);
-  --ring: oklch(0.55 0.09 245);
+  --border: oklch(0.905 0.007 250);
+  --input: oklch(0.84 0.01 250);
+  --ring: oklch(0.55 0.15 257);
+
+  /* Status colours: dark enough to be read as text on their soft backgrounds. */
+  --success: oklch(0.47 0.11 155);
+  --success-soft: oklch(0.945 0.035 155);
+  --warning: oklch(0.5 0.11 65);
+  --warning-soft: oklch(0.95 0.05 85);
+  --destructive: oklch(0.51 0.18 27);
+  --destructive-soft: oklch(0.95 0.028 27);
+  --info: oklch(0.47 0.13 250);
+  --info-soft: oklch(0.945 0.03 250);
+
+  /* The sidebar stays graphite in both themes. */
+  --sidebar: oklch(0.225 0.016 255);
+  --sidebar-foreground: oklch(0.86 0.012 250);
+  --sidebar-muted: oklch(0.68 0.018 250);
+  --sidebar-accent: oklch(0.3 0.022 255);
+  --sidebar-border: oklch(0.31 0.018 255);
+
+  /* Number-plate yellow: used only for the logo and the active navigation marker. */
+  --signal: oklch(0.83 0.16 85);
+
+  /* Chart series. Checked with the dataviz palette validator. */
+  --chart-1: #2a78d6;
+  --chart-2: #1baf7a;
+  --chart-3: #eda100;
+  --chart-previous: oklch(0.66 0.02 255);
+  --chart-grid: oklch(0.92 0.006 250);
+
+  --shadow-popover: 0 8px 28px -6px oklch(0.2 0.02 255 / 0.18);
+}
+
+.dark {
+  --background: oklch(0.175 0.01 255);
+  --foreground: oklch(0.93 0.006 250);
+  --card: oklch(0.215 0.013 255);
+  --popover: oklch(0.25 0.015 255);
+  --primary: oklch(0.71 0.12 255);
+  --primary-foreground: oklch(0.17 0.03 255);
+  --secondary: oklch(0.27 0.016 255);
+  --muted: oklch(0.26 0.014 255);
+  --muted-foreground: oklch(0.72 0.016 250);
+  --accent: oklch(0.29 0.018 255);
+  --border: oklch(0.31 0.015 255);
+  --input: oklch(0.4 0.018 255);
+  --ring: oklch(0.71 0.12 255);
+
+  --success: oklch(0.77 0.13 158);
+  --success-soft: oklch(0.29 0.05 158);
+  --warning: oklch(0.82 0.13 80);
+  --warning-soft: oklch(0.31 0.055 75);
+  --destructive: oklch(0.73 0.15 25);
+  --destructive-soft: oklch(0.3 0.065 25);
+  --info: oklch(0.77 0.1 250);
+  --info-soft: oklch(0.3 0.055 255);
+
+  --sidebar: oklch(0.145 0.009 255);
+  --sidebar-accent: oklch(0.255 0.018 255);
+  --sidebar-border: oklch(0.265 0.012 255);
+
+  --chart-1: #3987e5;
+  --chart-2: #199e70;
+  --chart-3: #c98500;
+  --chart-previous: oklch(0.55 0.02 255);
+  --chart-grid: oklch(0.29 0.012 255);
+
+  --shadow-popover: 0 10px 32px -6px oklch(0 0 0 / 0.55);
 }
 
 @theme inline {
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -42,21 +114,54 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-success: var(--success);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-destructive: var(--destructive);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-signal: var(--signal);
+
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
+  --shadow-popover: var(--shadow-popover);
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-ring;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
   }
   body {
     @apply bg-background text-foreground font-sans antialiased;
+  }
+  button:not(:disabled),
+  [role='button'] {
+    cursor: pointer;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
