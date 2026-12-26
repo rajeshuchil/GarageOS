@@ -285,7 +285,7 @@ function Card({
     <article
       aria-label={`${job.number}, ${plateText(job.registrationNumber)}`}
       className={cn(
-        'bg-card grid gap-1.5 rounded-md border p-2 text-[13px]',
+        'bg-card grid grid-cols-[minmax(0,1fr)] gap-1.5 rounded-md border p-2 text-[13px]',
         job.overdue && 'border-destructive/50',
       )}
     >
