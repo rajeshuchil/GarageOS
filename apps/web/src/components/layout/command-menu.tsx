@@ -1,7 +1,7 @@
 'use client';
 
 import { Command } from 'cmdk';
-import { searchResultSchema } from '@garageos/shared';
+import { JOB_STATUS_LABEL, searchResultSchema } from '@garageos/shared';
 import { ClipboardList, Plus, Search, User, Car } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -47,7 +47,7 @@ function SearchResults() {
   const [query, setQuery] = useState('');
   // The demo searches its invented records here; a real garage asks the server.
   const results = searchRecords(snapshot, isDemo ? query : '');
-  const searchesServer = !isDemo && can('customers:manage');
+  const searchesServer = !isDemo;
   const needle = query.trim().toLowerCase();
   const pages = NAV_ITEMS.filter(
     (item) =>
@@ -75,7 +75,9 @@ function SearchResults() {
           value={query}
           onValueChange={setQuery}
           placeholder={
-            isDemo ? 'Search name, plate, phone or job number' : 'Search name, plate or phone'
+            can('customers:manage')
+              ? 'Search name, plate, phone or job number'
+              : 'Search your jobs by number or plate'
           }
           className="h-12 w-full bg-transparent text-sm outline-none"
         />
@@ -149,7 +151,12 @@ function SearchResults() {
         )}
         {showNewJob && (
           <Group heading="Actions">
-            <Item value="new-job" onSelect={() => run(() => setNewJobOpen(true))}>
+            <Item
+              value="new-job"
+              onSelect={() =>
+                run(() => (isDemo ? setNewJobOpen(true) : router.push('/job-cards/new')))
+              }
+            >
               <Plus aria-hidden />
               New job card
             </Item>
@@ -184,11 +191,27 @@ function LiveResults({ query, onPick }: { query: string; onPick: (path: string) 
   if (query.trim().length < 2) return note('Type at least 2 characters to find a record.');
   if (!ready || found.isFetching) return note('Searching…');
   if (found.isError) return note('Search is not working right now. Try again.');
-  const { customers = [], vehicles = [] } = found.data ?? {};
-  if (!customers.length && !vehicles.length) return note(`No customer or vehicle matches “${q}”.`);
+  const { jobs = [], customers = [], vehicles = [] } = found.data ?? {};
+  if (!jobs.length && !customers.length && !vehicles.length) return note(`Nothing matches “${q}”.`);
 
   return (
     <>
+      {jobs.length > 0 && (
+        <Group heading="Job cards">
+          {jobs.map((job) => (
+            <Item key={job.id} value={job.id} onSelect={() => onPick(`/job-cards/${job.id}`)}>
+              <ClipboardList aria-hidden />
+              <span className="font-medium tabular-nums">{job.number}</span>
+              <Plate registration={job.registrationNumber} />
+              <span className="min-w-0 flex-1 truncate">
+                {job.model}
+                {job.customerName && ` · ${job.customerName}`}
+              </span>
+              <span className="text-muted-foreground text-xs">{JOB_STATUS_LABEL[job.status]}</span>
+            </Item>
+          ))}
+        </Group>
+      )}
       {vehicles.length > 0 && (
         <Group heading="Vehicles">
           {vehicles.map((v) => (

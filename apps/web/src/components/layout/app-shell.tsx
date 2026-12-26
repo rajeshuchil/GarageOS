@@ -105,7 +105,7 @@ export function AppShell({
             className="border-input text-muted-foreground hover:bg-accent hidden h-9 w-72 items-center gap-2 rounded-md border px-3 text-sm md:flex"
           >
             <Search aria-hidden className="size-4" />
-            <span className="flex-1 text-left">Search vehicle or customer</span>
+            <span className="flex-1 text-left">Search job, vehicle or customer</span>
             <kbd className="rounded-sm border px-1.5 font-sans text-xs">
               {isMac ? '⌘ K' : 'Ctrl K'}
             </kbd>

@@ -1,7 +1,7 @@
 'use client';
 
 import { customerDetailSchema, vehicleSummarySchema } from '@garageos/shared';
-import { Car, ClipboardList, Plus } from 'lucide-react';
+import { Car, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { z } from 'zod';
@@ -10,6 +10,7 @@ import { Panel } from '@/components/shared/panel';
 import { Plate } from '@/components/shared/plate';
 import { Button } from '@/components/ui/button';
 import { formatKm } from '@/lib/format';
+import { VisitHistory } from '@/features/jobs/visit-history';
 import { useRecord } from './api';
 import { useArchive } from './archive';
 import { ArchivedBadge, BackLink, ConfirmDialog, dayOf, Initials, Loaded } from './kit';
@@ -131,11 +132,10 @@ export function CustomerProfile({ id }: { id: string }) {
                       }
                     </Loaded>
                   </Panel>
-                  <Panel title="Service history">
-                    <EmptyState icon={ClipboardList} title="Nothing to show yet">
-                      Visits, estimates and bills will appear here once job cards are built.
-                    </EmptyState>
-                  </Panel>
+                  <VisitHistory
+                    customerId={id}
+                    newJobHref={c.archivedAt ? undefined : `/job-cards/new?customerId=${id}`}
+                  />
                 </div>
               </div>
 

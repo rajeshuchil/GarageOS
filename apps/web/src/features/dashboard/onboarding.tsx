@@ -1,8 +1,7 @@
 'use client';
 
-import { Check, ClipboardList } from 'lucide-react';
+import { Check } from 'lucide-react';
 import Link from 'next/link';
-import { EmptyState } from '@/components/shared/empty-state';
 import { PageHeader } from '@/components/shared/page-header';
 import { Button } from '@/components/ui/button';
 import { useGarage } from '@/features/garage/garage-provider';
@@ -57,20 +56,10 @@ export function Onboarding({
   records,
   embedded = false,
 }: {
-  records?: { customers: number; vehicles: number };
+  records?: { customers: number; vehicles: number; jobs: number };
   embedded?: boolean;
 }) {
   const { setNewJobOpen, setMode, isDemo, can, link } = useGarage();
-
-  if (!isDemo && !can('jobs:manage')) {
-    return (
-      <div className="bg-card rounded-lg border">
-        <EmptyState icon={ClipboardList} title="No work assigned to you yet" className="py-14">
-          Vehicles assigned to you will appear here when job cards arrive in a later update.
-        </EmptyState>
-      </div>
-    );
-  }
 
   // A real garage has already saved its profile; next comes the team, if this person can invite.
   const steps = isDemo
@@ -102,6 +91,12 @@ export function Onboarding({
             return records?.vehicles
               ? { ...step, action: 'View vehicles', done: true }
               : { ...step, action: 'Add vehicle', href: '/vehicles/new' };
+          }
+          // This step has no address in the demo, where it opens a dialog.
+          if (step.title === 'Create a job card') {
+            return records?.jobs
+              ? { ...step, action: 'View job cards', done: true }
+              : { ...step, action: 'New job card', href: '/job-cards/new' };
           }
           return step;
         }),
@@ -205,7 +200,7 @@ export function Onboarding({
         </p>
       ) : (
         <p className="text-muted-foreground text-sm">
-          Job cards, spare parts and invoices are not built yet.{' '}
+          Spare parts and invoices are not built yet.{' '}
           <Link href="/demo" className="text-primary font-medium underline underline-offset-4">
             See how a busy garage will look
           </Link>

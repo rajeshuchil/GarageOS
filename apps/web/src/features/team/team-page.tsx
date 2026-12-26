@@ -206,8 +206,8 @@ export function TeamPage() {
           <DialogContent hideClose className="max-w-sm p-5">
             <DialogTitle className="font-semibold">Remove {removing.name}?</DialogTitle>
             <DialogDescription className="text-muted-foreground mt-1 text-sm">
-              They lose access to this garage at once. To bring them back you must invite them
-              again.
+              They lose access to this garage at once, and their unfinished jobs become unassigned.
+              To bring them back you must invite them again.
             </DialogDescription>
             <div className="mt-4 flex justify-end gap-2">
               <Button variant="outline" onClick={() => setRemoving(null)}>
@@ -252,6 +252,9 @@ const EVENTS: Record<string, string> = {
   'vehicle.restored': 'restored a vehicle',
   'odometer.recorded': 'recorded an odometer reading',
   'odometer.voided': 'marked a reading as wrong',
+  'job.created': 'opened a job card',
+  'job.assigned': 'changed who works on a job',
+  'job.status_changed': 'moved a job card',
 };
 
 function InviteForm({ base, queryKey }: { base: string; queryKey: string[] }) {

@@ -1,13 +1,22 @@
 'use client';
 
-import { recordsSummarySchema } from '@garageos/shared';
+import {
+  BOARD_STATUSES,
+  JOB_STATUS_LABEL,
+  jobSummaryCountsSchema,
+  recordsSummarySchema,
+} from '@garageos/shared';
 import { Car, Plus, Users } from 'lucide-react';
 import Link from 'next/link';
+import type { z } from 'zod';
 import { PageHeader } from '@/components/shared/page-header';
 import { Panel } from '@/components/shared/panel';
 import { Plate } from '@/components/shared/plate';
 import { Button } from '@/components/ui/button';
 import { useGarage } from '@/features/garage/garage-provider';
+import { JobList } from '@/features/jobs/job-list';
+import { MechanicHome } from '@/features/jobs/mechanic-home';
+import { StatRow } from '@/features/jobs/stat-row';
 import { useRecord } from '@/features/records/api';
 import { dayOf, Initials, Loaded } from '@/features/records/kit';
 import { formatLongDate, plural } from '@/lib/format';
@@ -16,18 +25,19 @@ import { Onboarding } from './onboarding';
 /** A signed-in garage: only figures that come from its own records. */
 export function LiveDashboard() {
   const { can } = useGarage();
-  return can('customers:manage') ? <Records /> : <Onboarding />;
+  return can('jobs:manage') ? <Records /> : <MechanicHome />;
 }
 
 function Records() {
   const { snapshot } = useGarage();
   const summary = useRecord('/records-summary', recordsSummarySchema);
+  const jobs = useRecord('/job-cards/summary', jobSummaryCountsSchema);
 
   return (
     <Loaded query={summary} title="The dashboard could not be loaded">
       {({ customers, vehicles, recentCustomers, recentVehicles }) =>
         customers + vehicles === 0 ? (
-          <Onboarding records={{ customers, vehicles }} />
+          <Onboarding records={{ customers, vehicles, jobs: 0 }} />
         ) : (
           <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
             <PageHeader
@@ -40,14 +50,22 @@ function Records() {
                       <Plus aria-hidden /> Add customer
                     </Link>
                   </Button>
-                  <Button asChild>
+                  <Button asChild variant="outline">
                     <Link href="/vehicles/new">
                       <Plus aria-hidden /> Add vehicle
+                    </Link>
+                  </Button>
+                  <Button asChild>
+                    <Link href="/job-cards/new">
+                      <Plus aria-hidden /> New job card
                     </Link>
                   </Button>
                 </>
               }
             />
+            <Loaded query={jobs} title="Job figures could not be loaded">
+              {(data) => <Workshop data={data} />}
+            </Loaded>
             <div className="bg-card grid grid-cols-2 divide-x rounded-lg border">
               {[
                 { href: '/customers', icon: Users, value: customers, word: 'customer' },
@@ -116,10 +134,58 @@ function Records() {
                 </ul>
               </Panel>
             </div>
-            <Onboarding records={{ customers, vehicles }} embedded />
+            {jobs.data?.total === 0 && (
+              <Onboarding records={{ customers, vehicles, jobs: 0 }} embedded />
+            )}
           </div>
         )
       }
     </Loaded>
+  );
+}
+
+/** Today's workshop, from job cards. Money arrives with invoicing, so none is shown. */
+function Workshop({ data }: { data: z.infer<typeof jobSummaryCountsSchema> }) {
+  const view = (status: string) => `/job-cards?view=table&status=${status}`;
+  return (
+    <>
+      <Panel
+        title="Vehicles in the workshop"
+        description={`${plural(data.active, 'open job')}. Choose a stage to list them.`}
+      >
+        <div className="p-3">
+          <StatRow
+            items={BOARD_STATUSES.map((status) => ({
+              label: JOB_STATUS_LABEL[status],
+              value: data.byStatus[status],
+              href: view(status),
+            }))}
+          />
+        </div>
+      </Panel>
+      <StatRow
+        items={[
+          { label: 'Received today', value: data.receivedToday },
+          { label: 'Delivered today', value: data.deliveredToday, href: view('closed') },
+          { label: 'Late', value: data.overdue, alert: data.overdue > 0 },
+          { label: 'Unassigned', value: data.unassigned },
+          { label: 'Tasks left', value: data.openTasks },
+        ]}
+      />
+      {data.total > 0 && (
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-2">
+          <Panel title="Due next">
+            {data.attention.length ? (
+              <JobList jobs={data.attention} />
+            ) : (
+              <p className="text-muted-foreground px-4 py-5 text-sm">Nothing open right now.</p>
+            )}
+          </Panel>
+          <Panel title="Recently updated">
+            <JobList jobs={data.recent} />
+          </Panel>
+        </div>
+      )}
+    </>
   );
 }

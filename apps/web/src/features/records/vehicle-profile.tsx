@@ -6,13 +6,12 @@ import {
   vehicleDetailSchema,
   type VehicleDetail,
 } from '@garageos/shared';
-import { ClipboardList } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
-import { EmptyState } from '@/components/shared/empty-state';
 import { Panel } from '@/components/shared/panel';
 import { Plate, plateText } from '@/components/shared/plate';
 import { Button } from '@/components/ui/button';
+import { VisitHistory } from '@/features/jobs/visit-history';
 import { formatKm } from '@/lib/format';
 import { useRecord } from './api';
 import { useArchive } from './archive';
@@ -118,11 +117,10 @@ function Profile({ vehicle: v }: { vehicle: VehicleDetail }) {
           <Loaded query={readings} title="Readings could not be loaded">
             {(list) => <OdometerPanel vehicleId={v.id} readings={list} locked={!!v.archivedAt} />}
           </Loaded>
-          <Panel title="Service history">
-            <EmptyState icon={ClipboardList} title="Nothing to show yet">
-              Repairs, replaced parts and bills will appear here once job cards are built.
-            </EmptyState>
-          </Panel>
+          <VisitHistory
+            vehicleId={v.id}
+            newJobHref={v.archivedAt ? undefined : `/job-cards/new?vehicleId=${v.id}`}
+          />
         </div>
       </div>
 

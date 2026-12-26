@@ -55,7 +55,9 @@ export function QuickCreate() {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem onSelect={() => setNewJobOpen(true)}>
+        <DropdownMenuItem
+          onSelect={() => (isDemo ? setNewJobOpen(true) : router.push('/job-cards/new'))}
+        >
           <ClipboardList aria-hidden /> Job card
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={add('/customers/new', 'Add customers')}>
