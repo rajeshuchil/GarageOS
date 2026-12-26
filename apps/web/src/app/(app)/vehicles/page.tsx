@@ -1,22 +1,13 @@
-'use client';
+import type { Metadata } from 'next';
+import { Allowed } from '@/features/account/allowed';
+import { VehiclesPlaceholder } from '@/features/placeholders/pages';
 
-import { Car } from 'lucide-react';
-import { FeaturePage } from '@/components/shared/feature-page';
+export const metadata: Metadata = { title: 'Vehicles' };
 
-export default function VehiclesPage() {
+export default function Page() {
   return (
-    <FeaturePage
-      title="Vehicles"
-      description="Every vehicle you have worked on, found by its registration number."
-      icon={Car}
-      emptyTitle="Vehicle records are not built yet"
-      action="Add vehicle"
-      phase={4}
-      abilities={[
-        'Register a vehicle against its owner',
-        'Look up past repairs before starting work',
-        'Record the odometer reading at each visit',
-      ]}
-    />
+    <Allowed permission="work:view-assigned">
+      <VehiclesPlaceholder />
+    </Allowed>
   );
 }

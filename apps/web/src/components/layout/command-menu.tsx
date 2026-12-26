@@ -40,13 +40,16 @@ export function CommandMenu() {
 }
 
 function SearchResults() {
-  const { snapshot, setSearchOpen, openJob, setNewJobOpen } = useGarage();
+  const { snapshot, setSearchOpen, openJob, setNewJobOpen, can, link } = useGarage();
   const router = useRouter();
   const [query, setQuery] = useState('');
   const results = searchRecords(snapshot, query);
   const needle = query.trim().toLowerCase();
-  const pages = NAV_ITEMS.filter((item) => item.label.toLowerCase().includes(needle));
-  const showNewJob = 'new job card'.includes(needle);
+  const pages = NAV_ITEMS.filter(
+    (item) =>
+      item.label.toLowerCase().includes(needle) && (!item.permission || can(item.permission)),
+  );
+  const showNewJob = can('jobs:manage') && 'new job card'.includes(needle);
 
   const run = (action: () => void) => {
     setSearchOpen(false);
@@ -57,7 +60,7 @@ function SearchResults() {
     run(() => {
       const job = snapshot.jobs.findLast((j) => vehicleIds.includes(j.vehicleId));
       if (job) openJob(job.id);
-      else router.push(fallback);
+      else router.push(link(fallback));
     });
 
   return (
@@ -145,7 +148,7 @@ function SearchResults() {
         {pages.length > 0 && (
           <Group heading="Go to">
             {pages.map(({ href, label, icon: Icon }) => (
-              <Item key={href} value={href} onSelect={() => run(() => router.push(href))}>
+              <Item key={href} value={href} onSelect={() => run(() => router.push(link(href)))}>
                 <Icon aria-hidden />
                 {label}
               </Item>

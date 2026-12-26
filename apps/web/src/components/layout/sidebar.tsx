@@ -3,10 +3,12 @@
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { ROLE_LABEL } from '@garageos/shared';
 import type { ReactNode } from 'react';
 import { LogoMark } from '@/components/shared/logo';
 import { Tooltip } from '@/components/ui/tooltip';
 import { useGarage } from '@/features/garage/garage-provider';
+import { initialsOf } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { NAV_GROUPS } from './nav-config';
 
@@ -21,11 +23,13 @@ export function SidebarContent({
   toggle?: ReactNode;
 }) {
   const pathname = usePathname();
-  const { garage } = useGarage().snapshot;
-  const initials = garage.ownerName
-    .split(' ')
-    .map((word) => word[0])
-    .join('');
+  const { snapshot, me, role, can, link } = useGarage();
+  const { garage } = snapshot;
+  const person = me?.user.name ?? garage.ownerName;
+  const groups = NAV_GROUPS.map((group) => ({
+    ...group,
+    items: group.items.filter((item) => !item.permission || can(item.permission)),
+  })).filter((group) => group.items.length > 0);
 
   return (
     <>
@@ -42,7 +46,7 @@ export function SidebarContent({
       )}
 
       <nav aria-label="Main" className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-3 py-2">
-        {NAV_GROUPS.map((group, index) => (
+        {groups.map((group, index) => (
           <div key={group.label ?? index} className={cn(index > 0 && 'mt-2')}>
             {group.label &&
               (collapsed ? (
@@ -52,10 +56,11 @@ export function SidebarContent({
               ))}
             <ul className="grid gap-0.5">
               {group.items.map(({ href, label, icon: Icon }) => {
-                const active = pathname === href;
-                const link = (
+                const to = link(href);
+                const active = pathname === to;
+                const anchor = (
                   <Link
-                    href={href}
+                    href={to}
                     onClick={onNavigate}
                     aria-current={active ? 'page' : undefined}
                     aria-label={collapsed ? label : undefined}
@@ -77,7 +82,9 @@ export function SidebarContent({
                   </Link>
                 );
                 return (
-                  <li key={href}>{collapsed ? <Tooltip label={label}>{link}</Tooltip> : link}</li>
+                  <li key={href}>
+                    {collapsed ? <Tooltip label={label}>{anchor}</Tooltip> : anchor}
+                  </li>
                 );
               })}
             </ul>
@@ -95,12 +102,12 @@ export function SidebarContent({
           aria-hidden
           className="bg-sidebar-accent grid size-8 shrink-0 place-items-center rounded-full text-xs font-semibold text-white"
         >
-          {initials}
+          {initialsOf(person)}
         </span>
         {!collapsed && (
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium text-white">{garage.ownerName}</p>
-            <p className="text-sidebar-muted text-xs">Owner</p>
+            <p className="truncate text-sm font-medium text-white">{person}</p>
+            <p className="text-sidebar-muted text-xs">{ROLE_LABEL[role]}</p>
           </div>
         )}
         {toggle}

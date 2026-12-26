@@ -1,22 +1,13 @@
-'use client';
+import type { Metadata } from 'next';
+import { Allowed } from '@/features/account/allowed';
+import { InvoicesPlaceholder } from '@/features/placeholders/pages';
 
-import { ReceiptText } from 'lucide-react';
-import { FeaturePage } from '@/components/shared/feature-page';
+export const metadata: Metadata = { title: 'Invoices' };
 
-export default function InvoicesPage() {
+export default function Page() {
   return (
-    <FeaturePage
-      title="Invoices"
-      description="Bills for completed work."
-      icon={ReceiptText}
-      emptyTitle="Invoicing is not built yet"
-      action="Create invoice"
-      phase={8}
-      abilities={[
-        'Turn a finished job card into a bill',
-        'Download the bill as a PDF',
-        'See which bills are unpaid',
-      ]}
-    />
+    <Allowed permission="finance:view">
+      <InvoicesPlaceholder />
+    </Allowed>
   );
 }

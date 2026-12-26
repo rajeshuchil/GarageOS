@@ -1,18 +1,13 @@
-'use client';
+import type { Metadata } from 'next';
+import { Allowed } from '@/features/account/allowed';
+import { PaymentsPlaceholder } from '@/features/placeholders/pages';
 
-import { IndianRupee } from 'lucide-react';
-import { FeaturePage } from '@/components/shared/feature-page';
+export const metadata: Metadata = { title: 'Payments' };
 
-export default function PaymentsPage() {
+export default function Page() {
   return (
-    <FeaturePage
-      title="Payments"
-      description="Money received by UPI, cash or card."
-      icon={IndianRupee}
-      emptyTitle="Payment recording is not built yet"
-      action="Record payment"
-      phase={8}
-      abilities={['Record full and part payments', 'See what is still owed and by whom']}
-    />
+    <Allowed permission="finance:view">
+      <PaymentsPlaceholder />
+    </Allowed>
   );
 }

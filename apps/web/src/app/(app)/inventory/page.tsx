@@ -1,22 +1,13 @@
-'use client';
+import type { Metadata } from 'next';
+import { Allowed } from '@/features/account/allowed';
+import { InventoryPlaceholder } from '@/features/placeholders/pages';
 
-import { Boxes } from 'lucide-react';
-import { FeaturePage } from '@/components/shared/feature-page';
+export const metadata: Metadata = { title: 'Spare parts' };
 
-export default function InventoryPage() {
+export default function Page() {
   return (
-    <FeaturePage
-      title="Spare parts"
-      description="The parts on your shelves, how many are left and when to reorder."
-      icon={Boxes}
-      emptyTitle="Stock keeping is not built yet"
-      action="Add spare part"
-      phase={7}
-      abilities={[
-        'Track stock for each part',
-        'Reduce stock automatically when a part is used',
-        'Get warned before a part runs out',
-      ]}
-    />
+    <Allowed permission="inventory:manage">
+      <InventoryPlaceholder />
+    </Allowed>
   );
 }

@@ -1,8 +1,9 @@
 'use client';
 
 import { Menu, Search } from 'lucide-react';
+import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { useGarage, type DemoMode } from '@/features/garage/garage-provider';
@@ -34,7 +35,17 @@ export function AppShell({
   const [collapsed, setCollapsed] = useState(initialCollapsed);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const pathname = usePathname();
-  const { snapshot, setSearchOpen } = useGarage();
+  const { snapshot, setSearchOpen, isDemo } = useGarage();
+
+  // "Back" can restore a frozen copy of a page from before signing out. Load it again instead.
+  useEffect(() => {
+    if (isDemo) return;
+    const reload = (event: PageTransitionEvent) => {
+      if (event.persisted) window.location.reload();
+    };
+    window.addEventListener('pageshow', reload);
+    return () => window.removeEventListener('pageshow', reload);
+  }, [isDemo]);
   const isMac = useIsMac();
 
   const toggle = () => {
@@ -114,7 +125,7 @@ export function AppShell({
           <UserMenu />
         </header>
 
-        <DemoBar />
+        {isDemo && <DemoBar />}
         <main
           id="main"
           tabIndex={-1}
@@ -145,9 +156,12 @@ function DemoBar() {
         <strong className="bg-warning-soft text-warning rounded-sm px-1.5 py-0.5 font-semibold">
           Demo data
         </strong>
-        <span className="ml-2 hidden sm:inline">
+        <span className="ml-2 hidden md:inline">
           Invented records as of {formatDate(snapshot.today)}. Nothing is saved.
         </span>
+        <Link href="/dashboard" className="text-primary ml-2 font-medium underline">
+          Exit demo
+        </Link>
       </p>
       <div role="group" aria-label="Demo preview" className="bg-card flex rounded-md border p-0.5">
         {MODES.map(({ value, label }) => (

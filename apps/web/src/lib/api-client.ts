@@ -1,6 +1,5 @@
 import { apiErrorSchema, apiSuccessSchema } from '@garageos/shared';
 import { z } from 'zod';
-import { env } from './env';
 
 export type ApiErrorCode = 'NETWORK_ERROR' | 'INVALID_RESPONSE' | (string & {});
 
@@ -19,19 +18,37 @@ export class ApiError extends Error {
 const TIMEOUT_MS = 10_000;
 
 /**
- * Calls the Express API and checks that the answer has the expected shape.
- * Example: apiGet('/health/services', servicesHealthSchema)
+ * Calls the Express API, through the website's own /api address, and checks that the answer has
+ * the expected shape. Example: apiGet('/health/services', servicesHealthSchema)
  */
-export async function apiGet<T extends z.ZodType>(
+export const apiGet = <T extends z.ZodType>(path: string, dataSchema: T, signal?: AbortSignal) =>
+  call('GET', path, dataSchema, undefined, signal);
+
+/** For requests that change something. The session cookie is sent by the browser itself. */
+export const apiSend = <T extends z.ZodType>(
+  method: 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   path: string,
   dataSchema: T,
+  body: unknown = {},
+) => call(method, path, dataSchema, body);
+
+async function call<T extends z.ZodType>(
+  method: string,
+  path: string,
+  dataSchema: T,
+  payload?: unknown,
   signal?: AbortSignal,
 ): Promise<z.output<T>> {
   const timeout = AbortSignal.timeout(TIMEOUT_MS);
   let response: Response;
   try {
-    response = await fetch(`${env.NEXT_PUBLIC_API_URL}/api/v1${path}`, {
-      headers: { Accept: 'application/json' },
+    response = await fetch(`/api/v1${path}`, {
+      method,
+      headers: {
+        Accept: 'application/json',
+        ...(payload !== undefined && { 'Content-Type': 'application/json' }),
+      },
+      body: payload === undefined ? undefined : JSON.stringify(payload),
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     });
   } catch {
@@ -39,11 +56,19 @@ export async function apiGet<T extends z.ZodType>(
   }
 
   const body: unknown = await response.json().catch(() => null);
+  // The website answers with a plain 500 when it cannot reach the API behind it.
+  if (body === null && response.status >= 500) {
+    throw new ApiError('NETWORK_ERROR', 'The GarageOS API could not be reached.');
+  }
 
   if (!response.ok) {
     const failure = apiErrorSchema.safeParse(body);
     if (failure.success) {
       const { error, requestId } = failure.data;
+      // The session ended while the page was open: leave, so no private data stays on screen.
+      if (error.code === 'UNAUTHENTICATED' && typeof window !== 'undefined') {
+        window.location.replace('/login');
+      }
       throw new ApiError(error.code, error.message, response.status, requestId);
     }
   }
@@ -55,3 +80,7 @@ export async function apiGet<T extends z.ZodType>(
   }
   return data.data;
 }
+
+/** A message fit to show a person. */
+export const messageOf = (error: unknown) =>
+  error instanceof ApiError ? error.message : 'Something went wrong. Please try again.';

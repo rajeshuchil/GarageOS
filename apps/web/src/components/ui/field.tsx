@@ -42,3 +42,7 @@ export function Field({
     </div>
   );
 }
+
+export function Select({ className, ...props }: ComponentProps<'select'>) {
+  return <select className={cn(inputClass, 'pr-8', className)} {...props} />;
+}

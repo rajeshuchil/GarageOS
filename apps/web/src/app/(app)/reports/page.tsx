@@ -1,21 +1,13 @@
-'use client';
+import type { Metadata } from 'next';
+import { Allowed } from '@/features/account/allowed';
+import { ReportsPlaceholder } from '@/features/placeholders/pages';
 
-import { ChartColumn } from 'lucide-react';
-import { FeaturePage } from '@/components/shared/feature-page';
+export const metadata: Metadata = { title: 'Reports' };
 
-export default function ReportsPage() {
+export default function Page() {
   return (
-    <FeaturePage
-      title="Reports"
-      description="How the garage is doing over weeks and months."
-      icon={ChartColumn}
-      emptyTitle="Reports are not built yet"
-      phase={8}
-      abilities={[
-        'Compare income and expenses',
-        'See your most common services',
-        'Export figures for your accountant',
-      ]}
-    />
+    <Allowed permission="reports:view">
+      <ReportsPlaceholder />
+    </Allowed>
   );
 }

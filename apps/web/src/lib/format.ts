@@ -65,3 +65,12 @@ export function relativeDay(day: string, today: string) {
 
 export const plural = (count: number, word: string, many = `${word}s`) =>
   `${count} ${count === 1 ? word : many}`;
+
+/** "Asha Rao" -> "AR". */
+export const initialsOf = (name: string) =>
+  name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((word) => word[0]?.toUpperCase() ?? '')
+    .join('');

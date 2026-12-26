@@ -29,7 +29,7 @@ const ICONS: Record<Task['kind'], LucideIcon> = {
 const SHOWN = 6;
 
 export function TaskQueue({ className }: { className?: string }) {
-  const { snapshot, openJob } = useGarage();
+  const { snapshot, openJob, link } = useGarage();
   const [all, setAll] = useState(false);
   const list = tasks(snapshot);
   const urgent = list.filter((t) => t.urgent).length;
@@ -73,7 +73,7 @@ export function TaskQueue({ className }: { className?: string }) {
                   </Button>
                 ) : (
                   <Button variant="outline" size="sm" asChild>
-                    <Link href={task.href!}>{task.actionLabel}</Link>
+                    <Link href={link(task.href!)}>{task.actionLabel}</Link>
                   </Button>
                 )}
               </li>

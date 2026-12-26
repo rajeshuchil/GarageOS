@@ -16,7 +16,7 @@ describe('apiGet', () => {
   it('returns the checked data and calls the versioned address', async () => {
     respond({ success: true, data: { value: 5 }, requestId: 'r1' });
     expect(await apiGet('/thing', schema)).toEqual({ value: 5 });
-    expect(fetch).toHaveBeenCalledWith('http://api.test/api/v1/thing', expect.anything());
+    expect(fetch).toHaveBeenCalledWith('/api/v1/thing', expect.anything());
   });
 
   it('turns an API error into an ApiError with its code and request ID', async () => {
@@ -28,11 +28,20 @@ describe('apiGet', () => {
     });
   });
 
-  it.each([
-    [{ success: true, data: { value: 'text' }, requestId: 'r3' }, 200],
-    ['a proxy error page', 502],
-  ])('rejects answers with the wrong shape (case %#)', async (body, status) => {
-    respond(body, status);
-    await expect(apiGet('/thing', schema)).rejects.toMatchObject({ code: 'INVALID_RESPONSE' });
+  it('reports the API as unreachable when the website’s proxy cannot reach it', async () => {
+    respond('a proxy error page', 500);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('Internal Server Error', { status: 500 })),
+    );
+    await expect(apiGet('/thing', schema)).rejects.toMatchObject({ code: 'NETWORK_ERROR' });
   });
+
+  it.each([[{ success: true, data: { value: 'text' }, requestId: 'r3' }, 200]])(
+    'rejects answers with the wrong shape (case %#)',
+    async (body, status) => {
+      respond(body, status);
+      await expect(apiGet('/thing', schema)).rejects.toMatchObject({ code: 'INVALID_RESPONSE' });
+    },
+  );
 });

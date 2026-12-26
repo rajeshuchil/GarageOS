@@ -7,6 +7,5 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     include: ['tests/**/*.test.{ts,tsx}'],
-    env: { NEXT_PUBLIC_API_URL: 'http://api.test' },
   },
 });

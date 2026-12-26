@@ -6,6 +6,8 @@ import {
   Car,
   IndianRupee,
   LogOut,
+  Eye,
+  Store,
   Monitor,
   Moon,
   Plus,
@@ -17,7 +19,10 @@ import {
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useTheme } from 'next-themes';
+import { ROLE_LABEL } from '@garageos/shared';
 import { useState } from 'react';
+import { toast } from 'sonner';
+import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -29,11 +34,15 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useGarage } from '@/features/garage/garage-provider';
 import { tasks } from '@/features/garage/selectors';
+import { apiSend, messageOf } from '@/lib/api-client';
+import { signOut } from '@/lib/auth-client';
+import { initialsOf } from '@/lib/format';
 import { comingSoon } from '@/lib/preview';
 import { cn } from '@/lib/utils';
 
 export function QuickCreate() {
-  const { setNewJobOpen } = useGarage();
+  const { setNewJobOpen, can } = useGarage();
+  if (!can('jobs:manage')) return null;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -52,16 +61,18 @@ export function QuickCreate() {
         <DropdownMenuItem onSelect={() => comingSoon('Adding vehicles', 4)}>
           <Car aria-hidden /> Vehicle
         </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => comingSoon('Recording payments', 8)}>
-          <IndianRupee aria-hidden /> Payment
-        </DropdownMenuItem>
+        {can('finance:view') && (
+          <DropdownMenuItem onSelect={() => comingSoon('Recording payments', 8)}>
+            <IndianRupee aria-hidden /> Payment
+          </DropdownMenuItem>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );
 }
 
 export function NotificationMenu() {
-  const { snapshot, openJob } = useGarage();
+  const { snapshot, openJob, link } = useGarage();
   const router = useRouter();
   // Read state lasts only until the page is reloaded; storing it needs the backend.
   const [read, setRead] = useState<string[]>([]);
@@ -100,7 +111,7 @@ export function NotificationMenu() {
             onSelect={() => {
               setRead((ids) => [...ids, item.id]);
               if (item.jobId) openJob(item.jobId);
-              else if (item.href) router.push(item.href);
+              else if (item.href) router.push(link(item.href));
             }}
           >
             <span
@@ -165,9 +176,23 @@ export function ThemeSwitcher() {
 }
 
 export function UserMenu() {
-  const { snapshot } = useGarage();
+  const { snapshot, me, role, link } = useGarage();
   const router = useRouter();
-  const { ownerName, name } = snapshot.garage;
+  const { name: garageName, ownerName } = snapshot.garage;
+  const person = me?.user.name ?? ownerName;
+
+  const switchTo = async (garageId: string) => {
+    try {
+      await apiSend('PUT', '/me/active-garage', z.unknown(), { garageId });
+      // A full page load, so nothing cached from the other garage can stay on screen.
+      // A full page load on purpose: nothing cached from before may survive.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      window.location.assign('/dashboard');
+    } catch (error) {
+      toast.error(messageOf(error));
+    }
+  };
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -176,27 +201,64 @@ export function UserMenu() {
           aria-label="Account menu"
           className="bg-foreground text-background grid size-8 shrink-0 place-items-center rounded-full text-xs font-semibold"
         >
-          {ownerName
-            .split(' ')
-            .map((word) => word[0])
-            .join('')}
+          {initialsOf(person)}
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
+      <DropdownMenuContent align="end" className="w-64">
         <DropdownMenuLabel>
-          <span className="text-foreground block text-sm">{ownerName}</span>
-          Owner, {name}
+          <span className="text-foreground block truncate text-sm">{person}</span>
+          {me && <span className="block truncate">{me.user.email}</span>}
+          <span className="block truncate">
+            {ROLE_LABEL[role]}, {garageName}
+          </span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => router.push('/settings')}>
-          <Settings aria-hidden /> Settings
-        </DropdownMenuItem>
+        {me && me.memberships.length > 1 && (
+          <>
+            <DropdownMenuLabel>Switch garage</DropdownMenuLabel>
+            {me.memberships.map((m) => (
+              <DropdownMenuItem
+                key={m.garageId}
+                onSelect={() => m.garageId !== me.activeGarageId && void switchTo(m.garageId)}
+              >
+                <Store aria-hidden />
+                <span className="min-w-0 flex-1 truncate">{m.name}</span>
+                {m.garageId === me.activeGarageId && <Check aria-label="Selected" />}
+              </DropdownMenuItem>
+            ))}
+            <DropdownMenuSeparator />
+          </>
+        )}
+        {me ? (
+          <>
+            <DropdownMenuItem onSelect={() => router.push('/settings')}>
+              <Settings aria-hidden /> Settings
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => router.push('/onboarding?add=1')}>
+              <Plus aria-hidden /> Add another garage
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => router.push('/demo')}>
+              <Eye aria-hidden /> View demo garage
+            </DropdownMenuItem>
+          </>
+        ) : (
+          <>
+            <DropdownMenuItem onSelect={() => router.push(link('/settings'))}>
+              <Settings aria-hidden /> Settings
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => router.push('/dashboard')}>
+              <LogOut aria-hidden /> Exit demo
+            </DropdownMenuItem>
+          </>
+        )}
         <DropdownMenuItem onSelect={() => router.push('/system-status')}>
           <Activity aria-hidden /> System status
         </DropdownMenuItem>
-        <DropdownMenuItem disabled>
-          <LogOut aria-hidden /> Sign out (Phase 3)
-        </DropdownMenuItem>
+        {me && (
+          <DropdownMenuItem onSelect={() => void signOut()}>
+            <LogOut aria-hidden /> Sign out
+          </DropdownMenuItem>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );

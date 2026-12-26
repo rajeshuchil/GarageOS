@@ -9,7 +9,7 @@ import { lowStock } from '@/features/garage/selectors';
 import { cn } from '@/lib/utils';
 
 export function LowStock() {
-  const { snapshot } = useGarage();
+  const { snapshot, link } = useGarage();
   const parts = lowStock(snapshot);
 
   return (
@@ -18,7 +18,7 @@ export function LowStock() {
       description="Below the minimum you keep on the shelf"
       actions={
         <Link
-          href="/inventory"
+          href={link('/inventory')}
           className="text-primary rounded-sm text-[13px] font-medium hover:underline"
         >
           All spare parts

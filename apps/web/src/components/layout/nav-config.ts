@@ -1,3 +1,4 @@
+import type { Permission } from '@garageos/shared';
 import {
   Boxes,
   Car,
@@ -19,6 +20,8 @@ export interface NavItem {
   href: string;
   label: string;
   icon: LucideIcon;
+  /** Who sees the link. The page and the API check it again. */
+  permission?: Permission;
 }
 
 export const NAV_GROUPS: { label?: string; items: NavItem[] }[] = [
@@ -26,32 +29,42 @@ export const NAV_GROUPS: { label?: string; items: NavItem[] }[] = [
   {
     label: 'Workshop',
     items: [
-      { href: '/job-cards', label: 'Job cards', icon: ClipboardList },
-      { href: '/customers', label: 'Customers', icon: Users },
-      { href: '/vehicles', label: 'Vehicles', icon: Car },
-      { href: '/estimates', label: 'Estimates', icon: FileText },
+      {
+        href: '/job-cards',
+        label: 'Job cards',
+        icon: ClipboardList,
+        permission: 'work:view-assigned',
+      },
+      { href: '/customers', label: 'Customers', icon: Users, permission: 'customers:manage' },
+      { href: '/vehicles', label: 'Vehicles', icon: Car, permission: 'work:view-assigned' },
+      { href: '/estimates', label: 'Estimates', icon: FileText, permission: 'estimates:manage' },
     ],
   },
   {
     label: 'Parts',
     items: [
-      { href: '/inventory', label: 'Spare parts', icon: Boxes },
-      { href: '/suppliers', label: 'Suppliers', icon: Truck },
-      { href: '/purchases', label: 'Purchases', icon: ShoppingCart },
+      { href: '/inventory', label: 'Spare parts', icon: Boxes, permission: 'inventory:manage' },
+      { href: '/suppliers', label: 'Suppliers', icon: Truck, permission: 'inventory:manage' },
+      {
+        href: '/purchases',
+        label: 'Purchases',
+        icon: ShoppingCart,
+        permission: 'inventory:manage',
+      },
     ],
   },
   {
     label: 'Money',
     items: [
-      { href: '/invoices', label: 'Invoices', icon: ReceiptText },
-      { href: '/payments', label: 'Payments', icon: IndianRupee },
-      { href: '/reports', label: 'Reports', icon: ChartColumn },
+      { href: '/invoices', label: 'Invoices', icon: ReceiptText, permission: 'finance:view' },
+      { href: '/payments', label: 'Payments', icon: IndianRupee, permission: 'finance:view' },
+      { href: '/reports', label: 'Reports', icon: ChartColumn, permission: 'reports:view' },
     ],
   },
   {
     label: 'Manage',
     items: [
-      { href: '/team', label: 'Team', icon: UserCog },
+      { href: '/team', label: 'Team', icon: UserCog, permission: 'team:view' },
       { href: '/settings', label: 'Settings', icon: Settings },
     ],
   },
@@ -59,7 +72,7 @@ export const NAV_GROUPS: { label?: string; items: NavItem[] }[] = [
 
 export const NAV_ITEMS = NAV_GROUPS.flatMap((group) => group.items);
 
-export const pageTitle = (pathname: string) =>
-  pathname === '/system-status'
-    ? 'System status'
-    : (NAV_ITEMS.find((item) => item.href === pathname)?.label ?? 'GarageOS');
+export const pageTitle = (pathname: string) => {
+  const path = pathname.replace(/^\/demo(?=\/)/, '');
+  return NAV_ITEMS.find((item) => item.href === path)?.label ?? 'GarageOS';
+};
