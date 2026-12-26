@@ -20,6 +20,7 @@ import {
   requireUser,
   signedIn,
 } from '../../middleware/access';
+import { jobRoutes } from '../jobs/jobs.routes';
 import { recordRoutes } from '../records/records.routes';
 import { changeMember, getTeam } from '../team/team.service';
 import { recentActivity, recordActivity } from './activity';
@@ -132,6 +133,7 @@ export function garageRoutes(auth: Auth, db: Database['db']) {
   });
 
   garage.use(recordRoutes(db));
+  garage.use(jobRoutes(db));
 
   return router;
 }

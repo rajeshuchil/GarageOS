@@ -370,7 +370,7 @@ describe('garage isolation', () => {
     await b.browser.post(url(b, '/vehicles')).send(scooter({ customerId })).expect(404);
 
     for (const path of ['/search?q=secret', '/search?q=KA19SS', '/search?q=9845044444']) {
-      expect(await get(b, path), path).toEqual({ customers: [], vehicles: [] });
+      expect(await get(b, path), path).toEqual({ jobs: [], customers: [], vehicles: [] });
     }
     expect(await get(b, '/customers/duplicates?phone=9845044444')).toEqual([]);
     expect(await get(b, '/records-summary')).toMatchObject({ customers: 0, vehicles: 0 });
@@ -435,12 +435,17 @@ describe('roles', () => {
       '/vehicles',
       `/vehicles/${vehicleId}`,
       `/vehicles/${vehicleId}/odometer`,
-      '/search?q=ka',
       '/records-summary',
       '/customers/duplicates?phone=9000000001',
     ]) {
       await mechanic.browser.get(url(owner, path)).expect(403);
     }
+    // A mechanic may search, but only finds job cards assigned to them.
+    expect(await get({ ...owner, browser: mechanic.browser }, '/search?q=ka')).toEqual({
+      jobs: [],
+      customers: [],
+      vehicles: [],
+    });
     await mechanic.browser.post(url(owner, '/customers')).send(person()).expect(403);
     await mechanic.browser.post(url(owner, '/vehicles')).send(scooter({ customerId })).expect(403);
     await mechanic.browser.post(url(owner, `/customers/${customerId}/archive`)).expect(403);

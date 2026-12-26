@@ -10,6 +10,7 @@ import { and, asc, eq, or } from 'drizzle-orm';
 import { z } from 'zod';
 import { AppError } from '../../lib/app-error';
 import { recordActivity } from '../garages/activity';
+import { unassignOpenJobs } from '../jobs/jobs.service';
 
 export async function getTeam(
   db: Database['db'],
@@ -90,6 +91,7 @@ export async function changeMember(
       await tx.update(garageMembers).set({ role }).where(eq(garageMembers.id, memberId));
     } else {
       await tx.delete(garageMembers).where(eq(garageMembers.id, memberId));
+      await unassignOpenJobs(tx, { garageId, actorId }, member.userId);
       await tx
         .update(sessions)
         .set({ activeGarageId: null })

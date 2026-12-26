@@ -11,7 +11,8 @@ export type ActivityType =
   | 'member.removed'
   | `customer.${'created' | 'updated' | 'archived' | 'restored'}`
   | `vehicle.${'created' | 'updated' | 'archived' | 'restored'}`
-  | `odometer.${'recorded' | 'voided'}`;
+  | `odometer.${'recorded' | 'voided'}`
+  | `job.${'created' | 'assigned' | 'status_changed'}`;
 
 export interface ActivityEntry {
   garageId: string;

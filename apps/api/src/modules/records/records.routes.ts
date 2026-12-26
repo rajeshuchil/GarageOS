@@ -1,7 +1,6 @@
 import {
   customerListQuerySchema,
   phoneQuerySchema,
-  searchQuerySchema,
   vehicleListQuerySchema,
 } from '@garageos/shared';
 import { customers, vehicles } from '@garageos/database';
@@ -102,16 +101,6 @@ export function recordRoutes(db: Db) {
     const id = idFrom(req.params.id, 'Vehicle');
     const readingId = idFrom(req.params.readingId, 'Reading');
     sendSuccess(res, await odometer.voidReading(db, scopeOf(res), id, readingId, req.body));
-  });
-
-  router.get('/search', canCustomers, canVehicles, async (req, res) => {
-    const { q } = searchQuerySchema.parse(req.query);
-    const { id } = garageAccess(res);
-    const [foundCustomers, foundVehicles] = await Promise.all([
-      customerService.findCustomers(db, id, q, 5),
-      vehicleService.findVehicles(db, id, q, 6),
-    ]);
-    sendSuccess(res, { customers: foundCustomers, vehicles: foundVehicles });
   });
 
   router.get('/records-summary', canCustomers, canVehicles, async (_req, res) => {

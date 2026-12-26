@@ -1,4 +1,4 @@
-import { customers, odometerReadings, vehicles } from '@garageos/database';
+import { customers, jobCards, odometerReadings, vehicles } from '@garageos/database';
 import {
   createVehicleSchema,
   normalizeRegistration,
@@ -7,7 +7,20 @@ import {
   type VehicleSummary,
   type vehicleListQuerySchema,
 } from '@garageos/shared';
-import { and, asc, count, desc, eq, ilike, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  ilike,
+  isNotNull,
+  isNull,
+  ne,
+  notInArray,
+  or,
+  sql,
+} from 'drizzle-orm';
 import type { z } from 'zod';
 import { AppError } from '../../lib/app-error';
 import { recordActivity } from '../garages/activity';
@@ -247,7 +260,7 @@ export async function lockVehicle(tx: Tx, garageId: string, id: string) {
 }
 
 /** The current owner, read before locking: customers are always locked before vehicles. */
-async function ownerOf(tx: Tx, garageId: string, id: string) {
+export async function ownerOf(tx: Tx, garageId: string, id: string) {
   const [row] = await tx
     .select({ customerId: vehicles.customerId })
     .from(vehicles)
@@ -306,6 +319,26 @@ export async function setVehicleArchived(db: Db, scope: Scope, id: string, archi
     if (!archived) await requireActiveCustomer(tx, garageId, await ownerOf(tx, garageId, id));
     const current = await lockVehicle(tx, garageId, id);
     if (!!current.archivedAt === archived) return;
+    if (archived) {
+      const [open] = await tx
+        .select({ id: jobCards.id })
+        .from(jobCards)
+        .where(
+          and(
+            eq(jobCards.garageId, garageId),
+            eq(jobCards.vehicleId, id),
+            notInArray(jobCards.status, ['delivered', 'cancelled']),
+          ),
+        );
+      if (open) {
+        throw new AppError(
+          409,
+          'HAS_ACTIVE_JOB',
+          'This vehicle has a job card in progress. Deliver or cancel it first.',
+          { jobId: open.id },
+        );
+      }
+    }
     await tx
       .update(vehicles)
       .set({ archivedAt: archived ? new Date() : null })

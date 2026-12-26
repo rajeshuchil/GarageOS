@@ -12,10 +12,12 @@ export interface Scope {
   actorId: string;
 }
 
-export const notFound = (what: 'Customer' | 'Vehicle' | 'Reading') =>
+export type What = 'Customer' | 'Vehicle' | 'Reading' | 'Job' | 'Task' | 'Mechanic';
+
+export const notFound = (what: What) =>
   new AppError(404, `${what.toUpperCase()}_NOT_FOUND`, `This ${what.toLowerCase()} was not found.`);
 
-export const idFrom = (value: unknown, what: 'Customer' | 'Vehicle' | 'Reading') => {
+export const idFrom = (value: unknown, what: What) => {
   const parsed = z.uuid().safeParse(value);
   if (!parsed.success) throw notFound(what);
   return parsed.data;

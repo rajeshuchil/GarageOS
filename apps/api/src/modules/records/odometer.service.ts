@@ -1,9 +1,10 @@
 import { odometerReadings, users } from '@garageos/database';
 import { odometerSchema, voidReadingSchema, type OdometerReading } from '@garageos/shared';
 import { and, desc, eq, gt, isNull, lte, max, min, sql } from 'drizzle-orm';
+import type { z } from 'zod';
 import { AppError } from '../../lib/app-error';
 import { recordActivity } from '../garages/activity';
-import { notFound, type Db, type Scope } from './shared';
+import { notFound, type Db, type Scope, type Tx } from './shared';
 import { getVehicle, lockVehicle } from './vehicles.service';
 
 /** Days are counted in Indian time, like the rest of the product. */
@@ -43,83 +44,95 @@ export async function listReadings(
 }
 
 /**
- * Adds a reading that fits between the earlier and later ones. The vehicle row is locked, so
- * two people saving at once are checked one after the other.
+ * Stores a reading that fits between the earlier and later ones. The caller must already hold
+ * the vehicle's row lock, so two people saving at once are checked one after the other.
  */
+export async function insertReading(
+  tx: Tx,
+  { garageId, actorId }: Scope,
+  vehicleId: string,
+  input: z.output<typeof odometerSchema>,
+  source: OdometerReading['source'],
+) {
+  const now = new Date();
+  const today = indianDay(now);
+  const day = input.readOn ?? today;
+  if (day > today) {
+    throw new AppError(400, 'FUTURE_DATE', 'The reading date cannot be in the future.');
+  }
+  // A past day has no time of its own, so noon stands for it.
+  const recordedAt = day === today ? now : new Date(`${day}T12:00:00+05:30`);
+  const valid = and(
+    eq(odometerReadings.garageId, garageId),
+    eq(odometerReadings.vehicleId, vehicleId),
+    isNull(odometerReadings.voidedAt),
+  );
+
+  // Sending the same reading twice (a double click, a retry) keeps one.
+  const [same] = await tx
+    .select({ id: odometerReadings.id })
+    .from(odometerReadings)
+    .where(
+      and(
+        valid,
+        eq(odometerReadings.readingKm, input.readingKm),
+        eq(odometerReadings.notes, input.notes),
+        sql`(${odometerReadings.recordedAt} at time zone 'Asia/Kolkata')::date = ${day}`,
+      ),
+    );
+  if (same) return { id: same.id, created: false };
+
+  const [earlier] = await tx
+    .select({ km: max(odometerReadings.readingKm) })
+    .from(odometerReadings)
+    .where(and(valid, lte(odometerReadings.recordedAt, recordedAt)));
+  if (earlier?.km != null && input.readingKm < earlier.km) {
+    throw new AppError(
+      409,
+      'ODOMETER_DECREASING',
+      `This is lower than an earlier reading of ${km(earlier.km)}. If that one is wrong, void it first.`,
+    );
+  }
+  const [later] = await tx
+    .select({ km: min(odometerReadings.readingKm) })
+    .from(odometerReadings)
+    .where(and(valid, gt(odometerReadings.recordedAt, recordedAt)));
+  if (later?.km != null && input.readingKm > later.km) {
+    throw new AppError(
+      409,
+      'ODOMETER_OUT_OF_ORDER',
+      `A later reading shows ${km(later.km)}, so an earlier day cannot be higher.`,
+    );
+  }
+
+  const [row] = await tx
+    .insert(odometerReadings)
+    .values({
+      garageId,
+      vehicleId,
+      readingKm: input.readingKm,
+      recordedAt,
+      recordedBy: actorId,
+      source,
+      notes: input.notes,
+    })
+    .returning({ id: odometerReadings.id });
+  return { id: row!.id, created: true };
+}
+
+/** Adds a reading entered on the vehicle's page. */
 export function addReading(db: Db, scope: Scope, vehicleId: string, body: unknown) {
   const input = odometerSchema.parse(body);
-  const { garageId, actorId } = scope;
-
   return db.transaction(async (tx) => {
-    const vehicle = await lockVehicle(tx, garageId, vehicleId);
+    const vehicle = await lockVehicle(tx, scope.garageId, vehicleId);
     if (vehicle.archivedAt) {
       throw new AppError(409, 'ARCHIVED', 'Restore this vehicle before adding a reading.');
     }
-    const now = new Date();
-    const today = indianDay(now);
-    const day = input.readOn ?? today;
-    if (day > today) {
-      throw new AppError(400, 'FUTURE_DATE', 'The reading date cannot be in the future.');
+    const reading = await insertReading(tx, scope, vehicleId, input, 'manual');
+    if (reading.created) {
+      await recordActivity(tx, { ...scope, type: 'odometer.recorded', targetId: vehicleId });
     }
-    // A past day has no time of its own, so noon stands for it.
-    const recordedAt = day === today ? now : new Date(`${day}T12:00:00+05:30`);
-    const valid = and(
-      eq(odometerReadings.garageId, garageId),
-      eq(odometerReadings.vehicleId, vehicleId),
-      isNull(odometerReadings.voidedAt),
-    );
-
-    // Sending the same reading twice (a double click, a retry) keeps one.
-    const [same] = await tx
-      .select({ id: odometerReadings.id })
-      .from(odometerReadings)
-      .where(
-        and(
-          valid,
-          eq(odometerReadings.readingKm, input.readingKm),
-          eq(odometerReadings.notes, input.notes),
-          sql`(${odometerReadings.recordedAt} at time zone 'Asia/Kolkata')::date = ${day}`,
-        ),
-      );
-    if (same) return { id: same.id, created: false };
-
-    const [earlier] = await tx
-      .select({ km: max(odometerReadings.readingKm) })
-      .from(odometerReadings)
-      .where(and(valid, lte(odometerReadings.recordedAt, recordedAt)));
-    if (earlier?.km != null && input.readingKm < earlier.km) {
-      throw new AppError(
-        409,
-        'ODOMETER_DECREASING',
-        `This is lower than an earlier reading of ${km(earlier.km)}. If that one is wrong, void it first.`,
-      );
-    }
-    const [later] = await tx
-      .select({ km: min(odometerReadings.readingKm) })
-      .from(odometerReadings)
-      .where(and(valid, gt(odometerReadings.recordedAt, recordedAt)));
-    if (later?.km != null && input.readingKm > later.km) {
-      throw new AppError(
-        409,
-        'ODOMETER_OUT_OF_ORDER',
-        `A later reading shows ${km(later.km)}, so an earlier day cannot be higher.`,
-      );
-    }
-
-    const [row] = await tx
-      .insert(odometerReadings)
-      .values({
-        garageId,
-        vehicleId,
-        readingKm: input.readingKm,
-        recordedAt,
-        recordedBy: actorId,
-        source: 'manual',
-        notes: input.notes,
-      })
-      .returning({ id: odometerReadings.id });
-    await recordActivity(tx, { ...scope, type: 'odometer.recorded', targetId: vehicleId });
-    return { id: row!.id, created: true };
+    return reading;
   });
 }
 
