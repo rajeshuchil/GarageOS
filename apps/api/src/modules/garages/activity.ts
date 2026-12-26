@@ -8,7 +8,10 @@ export type ActivityType =
   | 'invitation.cancelled'
   | 'invitation.accepted'
   | 'member.role_changed'
-  | 'member.removed';
+  | 'member.removed'
+  | `customer.${'created' | 'updated' | 'archived' | 'restored'}`
+  | `vehicle.${'created' | 'updated' | 'archived' | 'restored'}`
+  | `odometer.${'recorded' | 'voided'}`;
 
 export interface ActivityEntry {
   garageId: string;

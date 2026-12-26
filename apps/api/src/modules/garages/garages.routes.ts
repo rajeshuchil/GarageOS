@@ -20,6 +20,7 @@ import {
   requireUser,
   signedIn,
 } from '../../middleware/access';
+import { recordRoutes } from '../records/records.routes';
 import { changeMember, getTeam } from '../team/team.service';
 import { recentActivity, recordActivity } from './activity';
 import { createGarage, getGarage, updateGarage } from './garages.service';
@@ -129,6 +130,8 @@ export function garageRoutes(auth: Auth, db: Database['db']) {
     await changeMember(db, member(res, req.params.memberId), null);
     sendSuccess(res, {});
   });
+
+  garage.use(recordRoutes(db));
 
   return router;
 }
