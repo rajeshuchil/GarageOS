@@ -260,6 +260,11 @@ async function ownerOf(tx: Tx, garageId: string, id: string) {
 export async function updateVehicle(db: Db, scope: Scope, id: string, body: object) {
   const { garageId } = scope;
   await db.transaction(async (tx) => {
+    // Same lock order as registration (plate, then customer, then vehicle), to avoid deadlock.
+    if ('registrationNumber' in body && typeof body.registrationNumber === 'string') {
+      const plate = normalizeRegistration(body.registrationNumber);
+      await takeTurns(tx, `${garageId}:plate:${plate}`);
+    }
     const currentOwner = await ownerOf(tx, garageId, id);
     const nextOwner = 'customerId' in body ? body.customerId : currentOwner;
     const moving = nextOwner !== currentOwner;
@@ -281,7 +286,6 @@ export async function updateVehicle(db: Db, scope: Scope, id: string, body: obje
     );
     if (!changed.length) return;
     if (next.normalizedRegistration !== current.normalizedRegistration) {
-      await takeTurns(tx, `${garageId}:plate:${next.normalizedRegistration}`);
       await refuseDuplicateRegistration(tx, garageId, next.normalizedRegistration, id);
     }
     await tx.update(vehicles).set(next).where(ours(garageId, id));
