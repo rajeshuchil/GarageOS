@@ -6,12 +6,12 @@ Garage management software for Indian automobile garages, motorcycle workshops a
 
 ## Current status
 
-**Phase 1 (project foundation) is complete.** There are no business features yet.
+**Phases 1 (foundation) and 2 (frontend) are complete.** The interface runs on demo data; nothing is saved yet.
 
 | Working now                                      | Planned, not built                                  |
 | ------------------------------------------------ | --------------------------------------------------- |
-| Web page showing live service status             | Dashboard, sign-in, garage workspaces               |
-| Express API with health endpoints                | Customers, vehicles, job cards, estimates           |
+| Dashboard and app shell, on demo data            | Sign-in, garage workspaces                          |
+| Status page and Express health endpoints         | Customers, vehicles, job cards, estimates           |
 | PostgreSQL with migrations and a `garages` table | Inventory, invoices, payments, reminders            |
 | FastAPI service with a health endpoint           | AI invoice reading, parts matching, semantic search |
 
@@ -68,6 +68,7 @@ Open <http://localhost:3000>. To stop, press `Ctrl+C`, then run `pnpm db:down`. 
 | `pnpm format`                            | Fix formatting                                            |
 | `pnpm test`                              | Unit tests; needs no running services                     |
 | `pnpm test:integration`                  | Tests against real PostgreSQL; needs `pnpm db:up`         |
+| `pnpm test:e2e`                          | Browser tests; needs `pnpm build` and Google Chrome       |
 | `pnpm build`                             | Production build                                          |
 | `pnpm secrets:staged`                    | Look for secrets in staged files; run before every commit |
 | `pnpm secrets:history`                   | Look for secrets in all commits                           |
@@ -94,4 +95,4 @@ docs                Documentation
 
 ## Documentation
 
-[Architecture](docs/ARCHITECTURE.md) · [Database](docs/DATABASE.md) · [Progress](docs/DEVELOPMENT_PROGRESS.md) · [Interview preparation](docs/INTERVIEW_PREP.md)
+[User guide](docs/USER_GUIDE.md) · [UI and UX](docs/UI_UX_PLAN.md) · [Architecture](docs/ARCHITECTURE.md) · [Database](docs/DATABASE.md) · [Progress](docs/DEVELOPMENT_PROGRESS.md) · [Interview preparation](docs/INTERVIEW_PREP.md)

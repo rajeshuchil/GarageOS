@@ -26,6 +26,37 @@ flowchart LR
 3. Express assigns a request ID, then checks PostgreSQL (`select 1`) and FastAPI (`/health`) at the same time, waiting at most 3 seconds.
 4. Express answers in the standard format. The browser validates it with the shared schema and displays it.
 
+## Frontend (Phase 2)
+
+| Folder in `apps/web/src` | Holds                                                               |
+| ------------------------ | ------------------------------------------------------------------- |
+| `app/`                   | Routes. `(app)/` pages share one layout: sidebar and top bar        |
+| `components/ui/`         | Basic controls (button, dialog, menu, field), Shadcn style on Radix |
+| `components/shared/`     | GarageOS pieces: panel, page header, empty state, status badge      |
+| `components/layout/`     | App shell, sidebar, header menus, `Ctrl+K` search                   |
+| `features/`              | One folder per feature: dashboard, garage, job cards, search        |
+| `demo/`                  | Invented records                                                    |
+| `lib/`                   | Formatting (rupees, dates, plates), preferences, API client         |
+
+`/` redirects to `/dashboard`. The Phase 1 status screen is at `/system-status` and still calls the real API.
+
+### Data flow
+
+```text
+demo/snapshot.ts -> GarageProvider -> selectors.ts -> components
+```
+
+- A **snapshot** holds the raw records. Every total is calculated from it in `features/garage/selectors.ts`, so figures cannot contradict each other.
+- Money is stored as whole paise. Days are `YYYY-MM-DD` in IST.
+- The data is generated from a fixed seed and date, so the server and browser render the same thing.
+- **Moving to the real API:** `GarageProvider` will load these shapes with TanStack Query. The dashboard will need loading and error states then. Totals that affect money will be calculated on the server, not in the browser.
+
+### State and preferences
+
+- Shared UI state (open job, open dialogs, demo view) lives in React context. Search text, filters and date range stay in the component that uses them.
+- Sidebar and demo view are stored in cookies, so the server renders them correctly the first time. `lib/preferences.ts` must not be a `'use client'` file, because the server imports its values.
+- The theme is handled by `next-themes`: it follows the device until you choose.
+
 ## API conventions
 
 ```json
