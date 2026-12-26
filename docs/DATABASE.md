@@ -13,6 +13,9 @@ erDiagram
   garages ||--|| garage_profiles : describes
   garages ||--o{ garage_invitations : sends
   garages ||--o{ activity_logs : records
+  garages ||--o{ customers : owns
+  customers ||--o{ vehicles : brings
+  vehicles ||--o{ vehicle_odometer_readings : has
 ```
 
 | Table                | Holds                                                                     | Rules worth knowing                                                                                    |
@@ -28,6 +31,26 @@ erDiagram
 | `activity_logs`      | Who did what, to which record                                             | No passwords, tokens or links                                                                          |
 
 Migration `0002_auth_and_workspaces.sql` added everything except `garages`, which gained two unused columns that Better Auth expects. Nothing was dropped. The `vector` extension is enabled but no column uses it yet.
+
+## Customers and vehicles (migration `0003_customers_and_vehicles.sql`)
+
+| Table                       | Holds                                                                        | Rules worth knowing                                         |
+| --------------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `customers`                 | Name, phone as typed and normalised, optional contact details, `archived_at` | Phone is indexed but **not** unique: families share numbers |
+| `vehicles`                  | Plate as typed and normalised, make, model, type, fuel, optional details     | Normalised plate unique per garage; type and fuel checked   |
+| `vehicle_odometer_readings` | Kilometres, date, who, source, void reason                                   | 0 to 9,999,999; never edited                                |
+
+**Keys.** Each row has its own UUID primary key. A vehicle points to its customer with a _composite_ foreign key, `(garage_id, customer_id)` → `customers (garage_id, id)`, so PostgreSQL itself refuses a vehicle linked to another garage's customer. Readings point to vehicles the same way.
+
+**Input normalisation.** `KA-19-AB-1234`, `ka19ab1234` and `KA 19 AB 1234` are all stored for comparison as `KA19AB1234`. Indian mobiles written with `+91`, `91` or `0` become 10 digits.
+
+**Odometer.** The readings table is the only source. "Latest" means the newest reading that is not void; there is no copy on the vehicle that could disagree. A new reading must not be lower than an earlier one or higher than a later one. A wrong reading is voided with a reason and stays visible. A replaced or rolled-over odometer is not supported yet.
+
+**Soft delete.** Archiving sets `archived_at`; nothing is deleted. A customer with active vehicles cannot be archived, and a vehicle cannot be restored while its customer is archived. An archived plate stays reserved: restore that vehicle instead of adding it again.
+
+**Races and repeats.** Each create carries a `requestId`, unique per garage, so a double click creates one record. Transactions take an advisory lock on the plate or phone number, so two people cannot both find "no record" and insert. Row locks are always taken in one order (plate, customer, vehicle) to avoid deadlock.
+
+**Indexes** start with `garage_id` (created date, phone, customer, plate, reading time). Text search uses `ILIKE` within one garage without a trigram index. With 3,000 vehicles in one garage on this computer, the list query took 3 ms and search 6 ms.
 
 ## Changing the schema
 

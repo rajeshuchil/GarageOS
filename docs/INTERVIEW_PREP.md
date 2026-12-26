@@ -116,3 +116,34 @@ The row stores an expiry time that is checked when the link is used. Rate limiti
 ### A bug worth describing
 
 The team list sent every pending invitation's ID to managers. That ID is the secret in the invitation link, so a manager could have registered as the invited person. I wrote a test that failed, then sent the ID only to owners. _Lesson: check what a response contains, not only who may call it._
+
+## Phase 4: customers and vehicles
+
+| Term                     | In GarageOS                                                                               |
+| ------------------------ | ----------------------------------------------------------------------------------------- |
+| CRUD, REST               | Create, read, update, archive on `/customers` and `/vehicles` with `POST`, `GET`, `PATCH` |
+| One-to-many              | One customer has many vehicles; one vehicle has many readings                             |
+| Primary and foreign key  | `vehicles.id` identifies a row; `customer_id` points to its owner                         |
+| Composite foreign key    | `(garage_id, customer_id)` cannot point into another garage                               |
+| Unique constraint, index | One plate per garage; `(garage_id, created_at)` makes the list fast                       |
+| Transaction              | Walk-in customer, vehicle and reading are saved together or not at all                    |
+| Soft delete              | `archived_at` hides a record and keeps its history                                        |
+| Server pagination        | The database returns 20 rows and a total, not everything                                  |
+| Debouncing               | Search waits for a pause in typing                                                        |
+| Race condition           | Two people add the same plate; a lock and a unique index allow one                        |
+| Cache invalidation       | After saving, the garage's queries are refetched                                          |
+| Input normalisation      | `ka-19-ab-1234` is compared as `KA19AB1234`                                               |
+| Tenant isolation         | Membership check, then `garage_id` in every query                                         |
+
+**Why is the phone number not unique but the registration is?**
+Families and drivers share phones, so the app warns and lets a person decide. Two records for one plate would split a vehicle's history.
+
+**Why not store the current odometer on the vehicle?**
+Two places can disagree. Reading the newest valid row is cheap with the right index.
+
+**Why a lock when there is already a unique index?**
+The index stops bad data. The lock lets the second request see the first and answer with a helpful message and a link, not a database error.
+
+### A problem worth describing
+
+The generated migration created the composite foreign keys before the unique indexes they point to, which PostgreSQL does not accept. I read the SQL before applying it, reordered it, and tested it on an empty database and on a copy of the Phase 3 schema. _Lesson: review generated SQL._

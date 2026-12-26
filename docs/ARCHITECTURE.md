@@ -94,6 +94,33 @@ Details and diagrams: [AUTHENTICATION.md](AUTHENTICATION.md).
 | Garage ID in the URL, checked every request           | Explicit; two tabs cannot mix up garages                            | One membership query per request                  |
 | Role change and removal written by us                 | Needs a lock so the last owner cannot be lost                       | Some code the plugin also offers                  |
 
+## Customers and vehicles
+
+`modules/records` holds them: one routes file, and a service each for customers, vehicles and odometer. Every service function takes the garage ID that `requireGarage` confirmed.
+
+A walk-in (new customer, vehicle and first reading) is one request and one transaction:
+
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant A as Express
+  participant D as PostgreSQL
+  B->>A: POST /garages/:id/vehicles (requestId, customer, vehicle, km)
+  A->>A: session, membership, permission, Zod
+  A->>D: BEGIN, lock the plate
+  A->>D: already saved? plate taken? phone taken?
+  A->>D: insert customer, vehicle, reading, activity
+  A->>D: COMMIT (any failure rolls back everything)
+  A-->>B: 201 { id }
+  B->>A: refetch this garage's data
+```
+
+- **Fetching:** TanStack Query, with keys starting `['garage', garageId]`. After any save, `refresh()` marks all of them stale, so lists, profiles and dashboard counts update together.
+- **Search:** the input waits briefly (debouncing) before asking; a newer query cancels the older one, so a slow answer cannot replace a newer one.
+- **Pagination:** on the server, 20 rows a page, ordered with the ID as a tie-breaker.
+- **Validation:** the same Zod schemas in the form and the API. The database constraints are the last line.
+- **Demo:** searches only its invented records and never calls these endpoints.
+
 ## Future extension points
 
 - **Business features:** new folders in `apps/api/src/modules`, new tables in `packages/database`.

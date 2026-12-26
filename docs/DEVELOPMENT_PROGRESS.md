@@ -9,8 +9,42 @@ Handover notes for future sessions. Read `CLAUDE.md` first, then this file.
 | 1. Foundation and database     | **Complete** (26 December 2026). Phase 0 planning was merged into it |
 | 2. Design system and dashboard | **Complete** (26 December 2026), frontend with demo data             |
 | 3. Sign-in and workspaces      | **Complete** (26 December 2026)                                      |
-| 4. Customers and vehicles      | Next; needs the owner's go-ahead                                     |
-| 5 to 12                        | Not started                                                          |
+| 4. Customers and vehicles      | **Complete** (26 December 2026)                                      |
+| 5. Job cards                   | Next; needs the owner's go-ahead                                     |
+| 6 to 12                        | Not started                                                          |
+
+## Implemented in Phase 4
+
+- Tables for customers, vehicles and odometer readings (migration 0003)
+- Customer and vehicle lists, profiles and forms; one-screen walk-in registration
+- Odometer history with corrections; archive and restore
+- Real `Ctrl+K` search and dashboard counts
+
+### Limitations
+
+- A replaced or rolled-over odometer cannot be recorded.
+- Moving a vehicle to another customer keeps no list of earlier owners.
+- A plate reissued to a different vehicle cannot be added while the old record exists.
+- The shared-phone warning checks the new main number, not the new alternate one.
+- A customer's vehicle list is not paged; odometer history shows the newest 500.
+- No import or export, and no screen-reader or automated accessibility test.
+
+### For Phase 5
+
+Job cards should link to vehicles with `(garage_id, vehicle_id)`, record the customer at that time (ownership can change), and add readings with source `job_card`. Mechanics will need to see assigned vehicles without the customer directory.
+
+### Test results (26 December 2026)
+
+| Check                                   | Kind                                    | Result    |
+| --------------------------------------- | --------------------------------------- | --------- |
+| API unit tests                          | Mocked                                  | 33 passed |
+| Web tests                               | Unit and component                      | 35 passed |
+| AI service tests                        | In-process                              | 4 passed  |
+| Database, accounts, tenancy, records    | Real PostgreSQL, temporary databases    | 67 passed |
+| Browser tests                           | Real Chrome, production build, real API | 42 passed |
+| Lint, types, format, build, secret scan | Static                                  | Passed    |
+
+CI on GitHub has not been observed for this work.
 
 ## Implemented in Phase 3
 

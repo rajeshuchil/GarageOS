@@ -6,15 +6,15 @@ Garage management software for Indian automobile garages, motorcycle workshops a
 
 ## Current status
 
-**Phases 1 (foundation), 2 (frontend) and 3 (accounts) are complete.**
+**Phases 1 (foundation), 2 (frontend), 3 (accounts) and 4 (customers and vehicles) are complete.**
 
-| Working now                                    | Planned, not built                                  |
-| ---------------------------------------------- | --------------------------------------------------- |
-| Sign-up, sign-in, password recovery            | Customers, vehicles, job cards, estimates           |
-| Garage setup, several garages per person       | Inventory, invoices, payments, reminders            |
-| Owner, manager and mechanic roles; invitations | Real email delivery                                 |
-| Profile and garage settings                    | AI invoice reading, parts matching, semantic search |
-| Demo garage with invented data at `/demo`      |                                                     |
+| Working now                                              | Planned, not built                                  |
+| -------------------------------------------------------- | --------------------------------------------------- |
+| Sign-up, sign-in, password recovery                      | Job cards, estimates, service records               |
+| Garage setup, roles, invitations, settings               | Inventory, invoices, payments, reminders            |
+| Customers, vehicles and odometer history                 | Real email delivery                                 |
+| Search (`Ctrl+K`) and dashboard counts from your records | AI invoice reading, parts matching, semantic search |
+| Demo garage with invented data at `/demo`                |                                                     |
 
 Details: [development progress](docs/DEVELOPMENT_PROGRESS.md).
 

@@ -53,14 +53,15 @@ The website also hides what a role cannot use, but that is convenience only. The
 
 ## Roles
 
-| Permission                                                                | Owner | Manager | Mechanic |
-| ------------------------------------------------------------------------- | ----- | ------- | -------- |
-| Dashboard, see garage details                                             | yes   | yes     | yes      |
-| See the team                                                              | yes   | yes     | no       |
-| Invite, change roles, remove, see activity                                | yes   | no      | no       |
-| Change garage details                                                     | yes   | no      | no       |
-| Customers, job cards, estimates, inventory, money, reports (later phases) | yes   | yes     | no       |
-| Own assigned work (later phases)                                          | yes   | yes     | yes      |
+| Permission                                                            | Owner | Manager | Mechanic |
+| --------------------------------------------------------------------- | ----- | ------- | -------- |
+| Dashboard, see garage details                                         | yes   | yes     | yes      |
+| See the team                                                          | yes   | yes     | no       |
+| Invite, change roles, remove, see activity                            | yes   | no      | no       |
+| Change garage details                                                 | yes   | no      | no       |
+| Customers, their contact details, vehicles, odometer readings, search | yes   | yes     | no       |
+| Job cards, estimates, inventory, money, reports (later phases)        | yes   | yes     | no       |
+| Own assigned work (later phases)                                      | yes   | yes     | yes      |
 
 A garage always keeps at least one owner, also when two owners act at the same moment (the owner rows are locked). Invitations offer manager or mechanic only; an owner can promote a member afterwards.
 
