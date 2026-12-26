@@ -1,0 +1,12 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Fail with a clear message when the wrong Node.js version is active.
+engineStrict: true
+
+# Only these packages may run install scripts (they fetch or check native binaries).
+onlyBuiltDependencies:
+  - esbuild
+  - sharp
+  - unrs-resolver

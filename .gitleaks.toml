@@ -1,0 +1,13 @@
+# Secret scanning rules. Uses every built-in Gitleaks rule, plus one of our own.
+title = "GarageOS secret scanning"
+
+[extend]
+useDefault = true
+
+# Templates must only contain placeholders, so any provider-style key in one is an error,
+# even if it looks too short or too simple for the default rules.
+[[rules]]
+id = "real-key-in-env-example"
+description = "Provider API key found in an .env example file"
+path = '''\.env(\.[a-z]+)?\.example$'''
+regex = '''(AIza[0-9A-Za-z_\-]{10,}|sk-[0-9A-Za-z_\-]{10,}|rzp_(live|test)_[0-9A-Za-z]{8,}|gh[pousr]_[0-9A-Za-z]{10,}|AKIA[0-9A-Z]{8,}|re_[0-9A-Za-z_]{12,})'''

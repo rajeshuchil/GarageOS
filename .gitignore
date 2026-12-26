@@ -1,0 +1,74 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output
+.next/
+dist/
+build/
+out/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+
+# Environment files (only the *.example templates may be tracked)
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Credentials and private keys
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+credentials*.json
+service-account*.json
+.npmrc.local
+.pgpass
+
+# Local data, uploads, dumps
+postgres-data/
+pgdata/
+uploads/
+*.dump
+*.sql.gz
+
+# Logs and temporary files
+logs/
+*.log
+tmp/
+temp/
+*.tmp
+*.swp
+
+# Project-local tools (downloaded by scripts)
+.tools/
+
+# Test artefacts
+playwright-report/
+test-results/
+
+# Editors, OS and machine-specific configuration
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+.directory
+.Trash-*/
+.claude/settings.local.json
+CLAUDE.local.md
+docker-compose.override.yml

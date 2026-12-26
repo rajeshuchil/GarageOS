@@ -1,0 +1,10 @@
+node_modules
+.next
+dist
+.tools
+.venv
+pnpm-lock.yaml
+packages/database/migrations
+services
+CLAUDE.md
+next-env.d.ts

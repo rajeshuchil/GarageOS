@@ -1,0 +1,47 @@
+{
+  "name": "garageos",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.33.1",
+  "engines": {
+    "node": ">=24.15.0"
+  },
+  "scripts": {
+    "setup": "pnpm install && uv sync --directory services/ai",
+    "dev": "concurrently --kill-others-on-fail --names web,api,ai --prefix-colors blue,green,magenta \"pnpm dev:web\" \"pnpm dev:api\" \"pnpm dev:ai\"",
+    "dev:web": "pnpm --filter @garageos/web dev",
+    "dev:api": "pnpm --filter @garageos/api dev",
+    "dev:ai": "node scripts/with-env.mjs \"uv run --directory services/ai uvicorn app.main:app --reload --reload-dir app --host 127.0.0.1 --port ${AI_PORT:-8000}\"",
+    "db:up": "docker compose up -d --wait postgres",
+    "db:down": "docker compose down",
+    "db:generate": "pnpm --filter @garageos/database generate",
+    "db:migrate": "pnpm --filter @garageos/database migrate",
+    "db:studio": "pnpm --filter @garageos/database studio",
+    "lint": "pnpm lint:ts && pnpm lint:ai",
+    "lint:ts": "eslint . && pnpm --filter @garageos/web lint",
+    "lint:ai": "uv run --directory services/ai ruff check .",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm test:unit && pnpm test:ai",
+    "test:unit": "pnpm -r test",
+    "test:ai": "uv run --directory services/ai pytest",
+    "test:integration": "pnpm -r test:integration",
+    "build": "pnpm -r build",
+    "format": "prettier --write . && uv run --directory services/ai ruff format .",
+    "format:check": "prettier --check . && uv run --directory services/ai ruff format --check .",
+    "secrets:staged": "bash scripts/gitleaks.sh staged",
+    "secrets:history": "bash scripts/gitleaks.sh history"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@types/node": "^24.0.0",
+    "concurrently": "^10.1.0",
+    "eslint": "^9.39.5",
+    "eslint-config-prettier": "^10.2.0",
+    "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.77.0",
+    "vitest": "^5.1.2"
+  }
+}
