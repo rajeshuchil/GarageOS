@@ -440,7 +440,7 @@ describe('garage isolation and history', () => {
 
     // The database refuses on its own, too.
     const [row] = await t.db.select().from(jobCards).where(eq(jobCards.id, id));
-    const { id: _, ...copy } = row!;
+    const copy = { ...row!, id: undefined };
     const violates = { cause: expect.objectContaining({ code: '23503' }) };
     await expect(
       t.db.insert(jobCards).values({ ...copy, garageId: b.garageId, creationKey: randomUUID() }),
