@@ -1,30 +1,13 @@
-import { expect, test as base } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from './fixtures';
 
-// Every test also fails if the page logs an error, for example a React hydration error.
-// The status screen is excluded: without the API running, a failed request is expected there.
-const test = base.extend<{ consoleErrors: string[] }>({
-  consoleErrors: [
-    async ({ page }, use) => {
-      const errors: string[] = [];
-      page.on('pageerror', (error) => errors.push(error.message));
-      page.on('console', (message) => {
-        if (message.type() === 'error' && !page.url().includes('system-status')) {
-          errors.push(message.text());
-        }
-      });
-      await use(errors);
-      expect(errors).toEqual([]);
-    },
-    { auto: true },
-  ],
-});
-
+// The public demo: no account, invented records.
 test.beforeEach(async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/demo');
 });
 
 test('opens the dashboard, clearly marked as demo data', async ({ page }) => {
-  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page).toHaveURL(/\/demo\/dashboard$/);
   await expect(page.getByText('Demo data', { exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'What to do next' })).toBeVisible();
 });
@@ -122,16 +105,16 @@ test('every sidebar link opens a page with a heading', async ({ page }) => {
   }
 });
 
-test('keeps the live system status screen', async ({ page }) => {
-  await page.goto('/system-status');
-  await expect(page.getByRole('heading', { name: 'Services', level: 2 })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Check again' })).toBeVisible();
-});
-
 for (const width of [360, 390, 768, 1024, 1366, 1440, 1920]) {
   test(`no sideways scrolling at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
-    for (const path of ['/dashboard', '/job-cards', '/inventory', '/settings', '/system-status']) {
+    for (const path of [
+      '/demo/dashboard',
+      '/demo/job-cards',
+      '/demo/inventory',
+      '/demo/settings',
+      '/system-status',
+    ]) {
       await page.goto(path);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       const extra = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);

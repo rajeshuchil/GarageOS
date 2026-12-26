@@ -9,7 +9,8 @@
     "start": "node ../../scripts/with-env.mjs \"node dist/server.js\"",
     "typecheck": "tsc",
     "test": "vitest run --project unit",
-    "test:integration": "node ../../scripts/with-env.mjs \"vitest run --project integration\""
+    "test:integration": "node ../../scripts/with-env.mjs \"vitest run --project integration\"",
+    "start:e2e": "node ../../scripts/with-env.mjs \"tsx tests/e2e-server.ts\""
   },
   "dependencies": {
     "@garageos/database": "workspace:*",
