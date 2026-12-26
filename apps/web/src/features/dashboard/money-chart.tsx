@@ -66,6 +66,7 @@ export default function MoneyChart({
           dataKey="previous"
           stroke="var(--chart-previous)"
           strokeWidth={2}
+          strokeDasharray="5 4"
           dot={false}
           activeDot={{ r: 4 }}
         />

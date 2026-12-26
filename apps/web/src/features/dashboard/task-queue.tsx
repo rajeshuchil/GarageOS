@@ -26,7 +26,7 @@ const ICONS: Record<Task['kind'], LucideIcon> = {
   reminder: BellRing,
 };
 
-const SHOWN = 5;
+const SHOWN = 6;
 
 export function TaskQueue({ className }: { className?: string }) {
   const { snapshot, openJob } = useGarage();

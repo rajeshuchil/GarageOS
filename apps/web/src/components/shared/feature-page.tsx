@@ -28,7 +28,7 @@ export function FeaturePage({
   children?: React.ReactNode;
 }) {
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
       <PageHeader title={title} description={description} />
       <div className="bg-card rounded-lg border">
         <EmptyState

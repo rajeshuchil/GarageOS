@@ -67,7 +67,7 @@ export function SystemStatus() {
       <div className="flex flex-wrap items-start justify-between gap-4 p-5">
         <div className="min-w-0 flex-1 basis-60">
           <h2 id="status-heading" className="font-semibold">
-            System status
+            Services
           </h2>
           <p role="status" className="text-muted-foreground mt-1 text-sm">
             {getSummary(services, isError)}

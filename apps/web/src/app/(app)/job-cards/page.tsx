@@ -19,7 +19,7 @@ export default function JobCardsPage() {
   );
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
       <PageHeader
         title="Job cards"
         description="One card for each vehicle visit: the problem, the work and the price."

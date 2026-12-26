@@ -3,6 +3,7 @@
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import type { ReactNode } from 'react';
 import { LogoMark } from '@/components/shared/logo';
 import { Tooltip } from '@/components/ui/tooltip';
 import { useGarage } from '@/features/garage/garage-provider';
@@ -13,9 +14,11 @@ import { NAV_GROUPS } from './nav-config';
 export function SidebarContent({
   collapsed = false,
   onNavigate,
+  toggle,
 }: {
   collapsed?: boolean;
   onNavigate?: () => void;
+  toggle?: ReactNode;
 }) {
   const pathname = usePathname();
   const { garage } = useGarage().snapshot;
@@ -26,7 +29,7 @@ export function SidebarContent({
 
   return (
     <>
-      <div className={cn('flex h-14 shrink-0 items-center gap-2.5 px-4', collapsed && 'px-4')}>
+      <div className={'flex h-14 shrink-0 items-center gap-2.5 px-4'}>
         <LogoMark />
         {!collapsed && <span className="text-[17px] font-semibold text-white">GarageOS</span>}
       </div>
@@ -40,12 +43,12 @@ export function SidebarContent({
 
       <nav aria-label="Main" className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-3 py-2">
         {NAV_GROUPS.map((group, index) => (
-          <div key={group.label ?? index} className={cn(index > 0 && 'mt-3')}>
+          <div key={group.label ?? index} className={cn(index > 0 && 'mt-2')}>
             {group.label &&
               (collapsed ? (
                 <div aria-hidden className="bg-sidebar-border mx-2 mb-3 h-px" />
               ) : (
-                <p className="text-sidebar-muted px-3 pb-1 text-xs font-medium">{group.label}</p>
+                <p className="text-sidebar-muted px-3 pb-0.5 text-xs font-medium">{group.label}</p>
               ))}
             <ul className="grid gap-0.5">
               {group.items.map(({ href, label, icon: Icon }) => {
@@ -57,7 +60,7 @@ export function SidebarContent({
                     aria-current={active ? 'page' : undefined}
                     aria-label={collapsed ? label : undefined}
                     className={cn(
-                      'relative flex h-10 items-center gap-3 rounded-md px-3 text-sm lg:h-8.5',
+                      'relative flex h-10 items-center gap-3 rounded-md px-3 text-sm lg:h-8',
                       active
                         ? 'bg-sidebar-accent font-medium text-white'
                         : 'text-sidebar-foreground hover:bg-sidebar-accent/60 hover:text-white',
@@ -82,7 +85,12 @@ export function SidebarContent({
         ))}
       </nav>
 
-      <div className="border-sidebar-border flex shrink-0 items-center gap-2.5 border-t px-4 py-3">
+      <div
+        className={cn(
+          'border-sidebar-border flex shrink-0 items-center gap-2.5 border-t px-3 py-2',
+          collapsed && 'flex-col',
+        )}
+      >
         <span
           aria-hidden
           className="bg-sidebar-accent grid size-8 shrink-0 place-items-center rounded-full text-xs font-semibold text-white"
@@ -90,11 +98,12 @@ export function SidebarContent({
           {initials}
         </span>
         {!collapsed && (
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-medium text-white">{garage.ownerName}</p>
             <p className="text-sidebar-muted text-xs">Owner</p>
           </div>
         )}
+        {toggle}
       </div>
     </>
   );
@@ -110,18 +119,21 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
         collapsed ? 'w-16' : 'w-58',
       )}
     >
-      <SidebarContent collapsed={collapsed} />
-      <Tooltip label={label}>
-        <button
-          type="button"
-          onClick={onToggle}
-          aria-label={label}
-          className="border-sidebar-border text-sidebar-muted hover:bg-sidebar-accent flex h-10 shrink-0 items-center gap-3 border-t px-6 text-sm hover:text-white"
-        >
-          <Icon aria-hidden className="size-4 shrink-0" />
-          {!collapsed && 'Collapse'}
-        </button>
-      </Tooltip>
+      <SidebarContent
+        collapsed={collapsed}
+        toggle={
+          <Tooltip label={label}>
+            <button
+              type="button"
+              onClick={onToggle}
+              aria-label={label}
+              className="text-sidebar-muted hover:bg-sidebar-accent grid size-9 shrink-0 place-items-center rounded-md hover:text-white"
+            >
+              <Icon aria-hidden className="size-4" />
+            </button>
+          </Tooltip>
+        }
+      />
     </aside>
   );
 }

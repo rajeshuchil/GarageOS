@@ -21,7 +21,7 @@ export function Panel({
       aria-labelledby={headingId}
       className={cn('bg-card flex min-w-0 flex-col rounded-lg border', className)}
     >
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b px-4 py-2.5">
         <div className="min-w-0">
           <h2 id={headingId} className="text-[15px] font-semibold">
             {title}

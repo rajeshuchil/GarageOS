@@ -33,7 +33,7 @@ export function StageBoard({
       title="Vehicles in the workshop"
       description={`${plural(total, 'vehicle')}, from arrival to handover. Choose a stage to list them.`}
     >
-      <ol className="bg-border grid grid-cols-2 gap-px overflow-hidden rounded-b-lg sm:grid-cols-3 xl:grid-cols-6">
+      <ol className="bg-border grid grid-cols-3 gap-px overflow-hidden rounded-b-lg xl:grid-cols-6">
         {stages.map(({ status, jobs }) => {
           const { label, tone, icon: Icon } = JOB_STATUS[status];
           const selected = stage === status;
@@ -44,7 +44,7 @@ export function StageBoard({
                 aria-pressed={selected}
                 onClick={() => onSelect(selected ? 'active' : status)}
                 className={cn(
-                  'hover:bg-muted/70 relative flex w-full flex-col items-start gap-2 px-4 pt-4 pb-3 text-left focus-visible:-outline-offset-2',
+                  'hover:bg-muted/70 relative flex w-full flex-col items-start gap-1.5 px-3 pt-3 pb-2.5 sm:px-4 text-left focus-visible:-outline-offset-2',
                   selected && 'bg-accent',
                 )}
               >
@@ -55,24 +55,27 @@ export function StageBoard({
                     jobs.length ? BAR[tone] : 'bg-border',
                   )}
                 />
-                <span className="flex items-center gap-1.5 text-[13px] font-medium">
-                  <Icon aria-hidden className="text-muted-foreground size-3.5 shrink-0" />
+                <span className="flex min-h-8 items-start gap-1.5 text-[13px] leading-4 font-medium md:min-h-0">
+                  <Icon
+                    aria-hidden
+                    className="text-muted-foreground hidden size-3.5 shrink-0 sm:block"
+                  />
                   {label}
                 </span>
                 <span
                   className={cn(
-                    'text-3xl leading-none font-semibold tabular-nums',
+                    'mt-auto text-2xl leading-none md:mt-0 font-semibold tabular-nums',
                     jobs.length === 0 && 'text-muted-foreground',
                   )}
                 >
                   {jobs.length}
                 </span>
-                <span className="flex min-h-11 flex-col items-start gap-1">
-                  {jobs.slice(0, 2).map(({ job, vehicle }) => (
-                    <Plate key={job.id} registration={vehicle.registration} />
-                  ))}
-                  {jobs.length > 2 && (
-                    <span className="text-muted-foreground text-xs">+{jobs.length - 2} more</span>
+                <span className="hidden min-h-5 items-center gap-1.5 md:flex">
+                  {jobs[0] && <Plate registration={jobs[0].vehicle.registration} />}
+                  {jobs.length > 1 && (
+                    <span className="text-muted-foreground text-xs whitespace-nowrap">
+                      +{jobs.length - 1}
+                    </span>
                   )}
                 </span>
               </button>
