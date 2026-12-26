@@ -3,6 +3,8 @@ import {
   boolean,
   char,
   check,
+  foreignKey,
+  integer,
   index,
   jsonb,
   pgTable,
@@ -211,4 +213,134 @@ export const activityLogs = pgTable(
     createdAt: createdAt(),
   },
   (table) => [index('activity_logs_garage_created_idx').on(table.garageId, table.createdAt)],
+);
+
+// Business records. Every one has a `garage_id`, and links between them include it, so the
+// database itself refuses a vehicle that points at another garage's customer.
+
+const optional = (name: string) => text(name).notNull().default('');
+const createdBy = () => uuid('created_by').references(() => users.id, { onDelete: 'set null' });
+
+export const customers = pgTable(
+  'customers',
+  {
+    id: id(),
+    garageId: garageRef(),
+    fullName: text('full_name').notNull(),
+    /** As typed, for showing and calling. */
+    phone: text('phone').notNull(),
+    /** For searching and matching. See normalizePhone. */
+    normalizedPhone: text('normalized_phone').notNull(),
+    alternatePhone: optional('alternate_phone'),
+    normalizedAlternatePhone: optional('normalized_alternate_phone'),
+    email: optional('email'),
+    address: optional('address'),
+    city: optional('city'),
+    state: optional('state'),
+    postalCode: optional('postal_code'),
+    notes: optional('notes'),
+    /** Makes "create customer" safe to send twice. */
+    creationKey: uuid('creation_key').notNull(),
+    createdBy: createdBy(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+    archivedAt: time('archived_at'),
+  },
+  (table) => [
+    // Target of the composite foreign key on vehicles.
+    uniqueIndex('customers_garage_id_idx').on(table.garageId, table.id),
+    uniqueIndex('customers_garage_creation_key_idx').on(table.garageId, table.creationKey),
+    // Not unique: families share phone numbers.
+    index('customers_garage_phone_idx').on(table.garageId, table.normalizedPhone),
+    index('customers_garage_created_idx').on(table.garageId, table.createdAt),
+    check('customers_name_not_blank', sql`length(trim(${table.fullName})) > 0`),
+    check('customers_phone_format', sql`${table.normalizedPhone} ~ '^[+]?[0-9]{8,15}$'`),
+  ],
+);
+
+export const vehicles = pgTable(
+  'vehicles',
+  {
+    id: id(),
+    garageId: garageRef(),
+    customerId: uuid('customer_id').notNull(),
+    registrationNumber: text('registration_number').notNull(),
+    /** Capitals and digits only. Unique within a garage, archived vehicles included. */
+    normalizedRegistration: text('normalized_registration_number').notNull(),
+    manufacturer: text('manufacturer').notNull(),
+    model: text('model').notNull(),
+    variant: optional('variant'),
+    vehicleType: text('vehicle_type').notNull(),
+    fuelType: text('fuel_type').notNull(),
+    manufacturingYear: integer('manufacturing_year'),
+    colour: optional('colour'),
+    chassisNumber: optional('chassis_number'),
+    engineNumber: optional('engine_number'),
+    notes: optional('notes'),
+    creationKey: uuid('creation_key').notNull(),
+    createdBy: createdBy(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+    archivedAt: time('archived_at'),
+  },
+  (table) => [
+    foreignKey({
+      name: 'vehicles_customer_same_garage_fk',
+      columns: [table.garageId, table.customerId],
+      foreignColumns: [customers.garageId, customers.id],
+    }),
+    uniqueIndex('vehicles_garage_id_idx').on(table.garageId, table.id),
+    uniqueIndex('vehicles_garage_registration_idx').on(
+      table.garageId,
+      table.normalizedRegistration,
+    ),
+    uniqueIndex('vehicles_garage_creation_key_idx').on(table.garageId, table.creationKey),
+    index('vehicles_garage_customer_idx').on(table.garageId, table.customerId),
+    index('vehicles_garage_created_idx').on(table.garageId, table.createdAt),
+    check(
+      'vehicles_registration_format',
+      sql`${table.normalizedRegistration} ~ '^[A-Z0-9]{4,15}$'`,
+    ),
+    check(
+      'vehicles_type',
+      sql`${table.vehicleType} in ('motorcycle', 'scooter', 'car', 'suv', 'commercial', 'electric_two_wheeler', 'other')`,
+    ),
+    check(
+      'vehicles_fuel_type',
+      sql`${table.fuelType} in ('petrol', 'diesel', 'electric', 'cng', 'hybrid', 'other')`,
+    ),
+    check('vehicles_year', sql`${table.manufacturingYear} between 1900 and 2100`),
+  ],
+);
+
+/**
+ * The only place odometer values are stored; "current reading" is the latest one here.
+ * Rows are never edited: a wrong reading is voided, with a reason, and stays visible.
+ */
+export const odometerReadings = pgTable(
+  'vehicle_odometer_readings',
+  {
+    id: id(),
+    garageId: garageRef(),
+    vehicleId: uuid('vehicle_id').notNull(),
+    readingKm: integer('reading_km').notNull(),
+    recordedAt: time('recorded_at').notNull(),
+    recordedBy: uuid('recorded_by').references(() => users.id, { onDelete: 'set null' }),
+    source: text('source').notNull(),
+    notes: optional('notes'),
+    voidedAt: time('voided_at'),
+    voidedBy: uuid('voided_by').references(() => users.id, { onDelete: 'set null' }),
+    voidReason: optional('void_reason'),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'odometer_vehicle_same_garage_fk',
+      columns: [table.garageId, table.vehicleId],
+      foreignColumns: [vehicles.garageId, vehicles.id],
+    }).onDelete('cascade'),
+    index('odometer_vehicle_time_idx').on(table.garageId, table.vehicleId, table.recordedAt),
+    check('odometer_reading_range', sql`${table.readingKm} between 0 and 9999999`),
+    check('odometer_source', sql`${table.source} in ('initial', 'manual', 'job_card')`),
+  ],
 );

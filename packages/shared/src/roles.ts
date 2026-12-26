@@ -27,6 +27,8 @@ export const PERMISSIONS = {
   'work:view-assigned': EVERYONE,
   'work:update-assigned': EVERYONE,
   'customers:manage': OFFICE,
+  // Mechanics get their assigned vehicles with job cards, not the whole directory.
+  'vehicles:manage': OFFICE,
   'jobs:manage': OFFICE,
   'estimates:manage': OFFICE,
   'inventory:manage': OFFICE,
