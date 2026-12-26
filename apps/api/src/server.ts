@@ -25,7 +25,7 @@ const app = createApp({
   healthChecks: { database: database.ping, ai: createAiServiceCheck(env.AI_SERVICE_URL) },
 });
 
-const server = app.listen(env.API_PORT, (error) => {
+const server = app.listen(env.API_PORT, env.API_HOST, (error) => {
   if (error) {
     logger.fatal({ err: error }, `Could not start on port ${env.API_PORT}`);
     process.exit(1);

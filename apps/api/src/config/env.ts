@@ -16,6 +16,8 @@ const originList = z
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+  /** 127.0.0.1 accepts connections from this computer only. Hosting usually needs 0.0.0.0. */
+  API_HOST: z.string().min(1).default('127.0.0.1'),
   API_PORT: port.default(4000),
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
   CORS_ORIGINS: originList,
