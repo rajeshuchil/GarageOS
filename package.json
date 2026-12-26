@@ -8,7 +8,8 @@
     "node": ">=24.15.0"
   },
   "scripts": {
-    "setup:project": "pnpm install && uv sync --directory services/ai",
+    "setup:project": "pnpm install && uv sync --directory services/ai && pnpm setup:secrets",
+    "setup:secrets": "node scripts/setup-secrets.mjs",
     "dev": "concurrently --kill-others-on-fail --names web,api,ai --prefix-colors blue,green,magenta \"pnpm dev:web\" \"pnpm dev:api\" \"pnpm dev:ai\"",
     "dev:web": "pnpm --filter @garageos/web dev",
     "dev:api": "pnpm --filter @garageos/api dev",

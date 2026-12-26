@@ -4,7 +4,14 @@
 // (for example in CI) win over the values in the file.
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+// Secrets kept outside the project (see scripts/setup-secrets.mjs). Loaded first, so it wins
+// over .env.
+const secretsFile = join(homedir(), '.config', 'garageos', 'secrets.env');
+if (existsSync(secretsFile)) process.loadEnvFile(secretsFile);
 
 const envFile = fileURLToPath(new URL('../.env', import.meta.url));
 if (existsSync(envFile)) {

@@ -1,4 +1,5 @@
 import type { ApiErrorBody } from '@garageos/shared';
+import { APIError } from 'better-auth/api';
 import type { ErrorRequestHandler, RequestHandler } from 'express';
 import { ZodError } from 'zod';
 import { AppError } from '../lib/app-error';
@@ -10,6 +11,15 @@ export const notFoundHandler: RequestHandler = () => {
 /** Turns anything that was thrown into an error that is safe to send to the browser. */
 function toAppError(error: unknown): AppError {
   if (error instanceof AppError) return error;
+
+  // Refusals from Better Auth, for example "already invited".
+  if (error instanceof APIError && error.statusCode < 500) {
+    return new AppError(
+      error.statusCode,
+      error.body?.code ?? 'REQUEST_REFUSED',
+      error.body?.message ?? 'This action is not allowed.',
+    );
+  }
 
   if (error instanceof ZodError) {
     const details = error.issues.map(({ path, message }) => ({ path: path.join('.'), message }));

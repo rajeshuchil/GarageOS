@@ -1,7 +1,9 @@
 import { createDatabase } from '@garageos/database';
 import { createApp } from './app';
+import { createAuth } from './auth/auth';
 import { parseEnv, type Env } from './config/env';
 import { createLogger } from './lib/logger';
+import { createMailer } from './lib/mailer';
 import { createAiServiceCheck } from './modules/health/ai-service.check';
 
 function loadEnvOrExit(): Env {
@@ -19,7 +21,14 @@ const database = createDatabase(env.DATABASE_URL, {
   onIdleError: (error) => logger.warn({ err: error }, 'Database connection lost'),
 });
 
+// The email preview shows sign-in links, so it needs development mode and a local-only API.
+const previewEmails =
+  env.NODE_ENV !== 'production' && ['127.0.0.1', 'localhost', '::1'].includes(env.API_HOST);
+const mailer = createMailer(previewEmails ? 'preview' : 'disabled', logger);
+const auth = createAuth({ db: database.db, env, mailer, logger });
+
 const app = createApp({
+  accounts: { auth, db: database.db, mailer, previewEmails },
   env,
   logger,
   healthChecks: { database: database.ping, ai: createAiServiceCheck(env.AI_SERVICE_URL) },

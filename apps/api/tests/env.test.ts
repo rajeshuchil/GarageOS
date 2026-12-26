@@ -5,6 +5,7 @@ const valid = {
   DATABASE_URL: 'postgresql://user:hidden-password@127.0.0.1:5433/db',
   CORS_ORIGINS: 'http://localhost:3000, https://app.example.com',
   AI_SERVICE_URL: 'http://127.0.0.1:8000',
+  BETTER_AUTH_SECRET: 'a-test-secret-that-is-long-enough-to-use',
 };
 
 describe('parseEnv', () => {
@@ -25,8 +26,17 @@ describe('parseEnv', () => {
     ['CORS_ORIGINS', 'http://localhost:3000/'],
     ['AI_SERVICE_URL', 'not-a-url'],
     ['NODE_ENV', 'staging'],
+    ['BETTER_AUTH_SECRET', undefined],
+    ['BETTER_AUTH_SECRET', 'too-short'],
+    ['BETTER_AUTH_URL', 'http://localhost:3000/app'],
   ])('rejects %s=%s and names the variable', (name, value) => {
     expect(() => parseEnv({ ...valid, [name]: value })).toThrow(name);
+  });
+
+  it('will not run in production without rate limiting', () => {
+    expect(() => parseEnv({ ...valid, NODE_ENV: 'production', AUTH_RATE_LIMIT: 'off' })).toThrow(
+      'AUTH_RATE_LIMIT',
+    );
   });
 
   it('never prints the rejected value', () => {

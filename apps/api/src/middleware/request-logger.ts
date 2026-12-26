@@ -4,6 +4,9 @@ import type { Logger } from '../lib/logger';
 
 const SAFE_REQUEST_ID = /^[\w-]{1,64}$/;
 
+export const safePath = (url: string) =>
+  url.split('?')[0]!.replace(/(\/(?:invitations|reset-password)\/)[^/]+/g, '$1[hidden]');
+
 /** Gives every request an ID and logs one line when the request finishes. */
 export function requestLogger(logger: Logger) {
   return pinoHttp({
@@ -24,7 +27,8 @@ export function requestLogger(logger: Logger) {
         id: req.id,
         method: req.method,
         // Leave out the query string because it may contain personal data.
-        url: req.url.split('?')[0],
+        // Invitation IDs and reset tokens work like passwords, so they are hidden too.
+        url: safePath(req.url),
       }),
       res: (res: { statusCode: number }) => ({ statusCode: res.statusCode }),
     },

@@ -13,7 +13,9 @@ const originList = z
     z.array(z.string().refine(isOrigin, 'Must look like http://localhost:3000, without a path')),
   );
 
-const envSchema = z.object({
+const origin = z.string().refine(isOrigin, 'Must look like http://localhost:3000, without a path');
+
+const envObject = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   /** 127.0.0.1 accepts connections from this computer only. Hosting usually needs 0.0.0.0. */
@@ -22,7 +24,17 @@ const envSchema = z.object({
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
   CORS_ORIGINS: originList,
   AI_SERVICE_URL: z.url({ protocol: /^https?$/ }),
+  /** Signs session cookies. Create one with: pnpm setup:secrets */
+  BETTER_AUTH_SECRET: z.string().min(32, 'Missing or too short. Run: pnpm setup:secrets'),
+  /** The website address people use. Email links point here. */
+  BETTER_AUTH_URL: origin.default('http://localhost:3000'),
+  AUTH_RATE_LIMIT: z.enum(['on', 'off']).default('on'),
 });
+
+const envSchema = envObject.refine(
+  (env) => env.NODE_ENV !== 'production' || env.AUTH_RATE_LIMIT === 'on',
+  { path: ['AUTH_RATE_LIMIT'], message: 'Rate limiting cannot be turned off in production' },
+);
 
 export type Env = z.infer<typeof envSchema>;
 
