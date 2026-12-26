@@ -189,6 +189,33 @@ test('archives and restores, and the dashboard follows', async ({ page }) => {
   await expect(vehicles()).toContainText('3');
 });
 
+test('shows none of one garage’s records after switching to another', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/onboarding?add=1');
+  await page.getByLabel('Garage name').fill('Second Branch');
+  await page.getByLabel('Type of garage').selectOption('car');
+  await page.getByLabel('Contact mobile number').fill('9000099999');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByLabel('Address').fill('4 Temple Street');
+  await page.getByLabel('City').fill('Udupi');
+  await page.getByLabel('PIN code').fill('576101');
+  await page.getByLabel('State').selectOption('Karnataka');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('button', { name: 'Create garage' }).click();
+  await expect(page.locator('aside')).toContainText('Second Branch');
+  await expect(main(page)).not.toContainText('Rajesh Uchil');
+
+  await page.goto('/customers');
+  await expect(main(page)).toContainText('Add your first customer');
+  await page.goto(vehicleUrl);
+  await expect(main(page)).toContainText('This vehicle was not found');
+
+  await page.getByRole('button', { name: 'Account menu' }).click();
+  await page.getByRole('menuitem', { name: 'Records Motors' }).click();
+  await expect(page.locator('aside')).toContainText('Records Motors');
+  await expect(main(page)).toContainText('Rajesh Uchil');
+});
+
 test('keeps real records out of the demo', async ({ page }) => {
   await signIn(page);
   await page.goto('/demo/dashboard');

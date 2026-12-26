@@ -147,11 +147,11 @@ test('invites a mechanic, who sees less, and is then removed', async ({
 
   await expect(mechanic.getByText('No work assigned to you yet')).toBeVisible();
   await expect(nav(mechanic).getByRole('link', { name: 'Job cards' })).toBeVisible();
-  for (const name of ['Team', 'Invoices', 'Payments', 'Reports', 'Customers']) {
+  for (const name of ['Team', 'Invoices', 'Payments', 'Reports', 'Customers', 'Vehicles']) {
     await expect(nav(mechanic).getByRole('link', { name }), name).toHaveCount(0);
   }
   await expect(mechanic.getByRole('button', { name: 'Create new' })).toHaveCount(0);
-  for (const path of ['/team', '/invoices', '/reports']) {
+  for (const path of ['/team', '/invoices', '/reports', '/customers', '/vehicles/new']) {
     await mechanic.goto(path);
     await expect(mechanic.getByText('You do not have access to this page')).toBeVisible();
   }
