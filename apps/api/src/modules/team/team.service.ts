@@ -11,7 +11,11 @@ import { z } from 'zod';
 import { AppError } from '../../lib/app-error';
 import { recordActivity } from '../garages/activity';
 
-export async function getTeam(db: Database['db'], garageId: string): Promise<Team> {
+export async function getTeam(
+  db: Database['db'],
+  garageId: string,
+  withInvitationIds: boolean,
+): Promise<Team> {
   const members = await db
     .select({
       id: garageMembers.id,
@@ -38,7 +42,7 @@ export async function getTeam(db: Database['db'], garageId: string): Promise<Tea
       joinedAt: m.joinedAt.toISOString(),
     })),
     invitations: invitations.map((i) => ({
-      id: i.id,
+      ...(withInvitationIds && { id: i.id }),
       email: i.email,
       role: i.role as Role,
       expiresAt: i.expiresAt.toISOString(),

@@ -132,7 +132,8 @@ export const teamSchema = z.object({
   ),
   invitations: z.array(
     z.object({
-      id: z.string(),
+      // The secret in the invitation link. Sent only to people who may cancel invitations.
+      id: z.string().optional(),
       email: z.string(),
       role: z.enum(ROLES),
       expiresAt: z.string(),

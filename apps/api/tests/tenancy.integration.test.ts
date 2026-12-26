@@ -225,6 +225,18 @@ describe('roles', () => {
 });
 
 describe('invitations', () => {
+  it('gives the invitation link’s ID only to the owner, never to a manager', async () => {
+    const owner = await createOwner(t, 'secretive@example.com', 'Secretive Garage');
+    const manager = await addMember(t, owner, 'nosy@example.com', 'manager');
+    const sent = await invite(owner, 'pending@example.com', 'mechanic').expect(201);
+
+    const forOwner = await owner.browser.get(url(owner.garageId, '/team')).expect(200);
+    expect(forOwner.body.data.invitations[0].id).toBe(sent.body.data.id);
+    const forManager = await manager.browser.get(url(owner.garageId, '/team')).expect(200);
+    expect(forManager.body.data.invitations).toHaveLength(1);
+    expect(forManager.text).not.toContain(sent.body.data.id);
+  });
+
   it('shows the invitation to its holder and gives the chosen role once', async () => {
     const sent = await invite(a, 'joiner@example.com', 'mechanic').expect(201);
     const id = sent.body.data.id;

@@ -147,7 +147,7 @@ export function TeamPage() {
               <ul className="divide-y">
                 {team.data.invitations.map((invitation) => (
                   <li
-                    key={invitation.id}
+                    key={invitation.id ?? invitation.email}
                     className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3"
                   >
                     <div className="min-w-0 flex-1 basis-52">

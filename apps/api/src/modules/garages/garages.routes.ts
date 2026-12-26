@@ -1,5 +1,11 @@
 import { garageInvitations, type Database } from '@garageos/database';
-import { createGarageSchema, garageSchema, inviteSchema, roleChangeSchema } from '@garageos/shared';
+import {
+  can,
+  createGarageSchema,
+  garageSchema,
+  inviteSchema,
+  roleChangeSchema,
+} from '@garageos/shared';
 import { fromNodeHeaders } from 'better-auth/node';
 import { and, eq } from 'drizzle-orm';
 import { Router } from 'express';
@@ -43,7 +49,8 @@ export function garageRoutes(auth: Auth, db: Database['db']) {
   });
 
   garage.get('/team', requirePermission('team:view'), async (_req, res) => {
-    sendSuccess(res, await getTeam(db, garageAccess(res).id));
+    const { id, role } = garageAccess(res);
+    sendSuccess(res, await getTeam(db, id, can(role, 'team:manage')));
   });
 
   garage.get('/activity', requirePermission('activity:view'), async (_req, res) => {
