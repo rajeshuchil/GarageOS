@@ -52,7 +52,14 @@ export const ONBOARDING_STEPS: {
   },
 ];
 
-export function Onboarding() {
+/** `records` says what a real garage already has, so those steps show as done. */
+export function Onboarding({
+  records,
+  embedded = false,
+}: {
+  records?: { customers: number; vehicles: number };
+  embedded?: boolean;
+}) {
   const { setNewJobOpen, setMode, isDemo, can, link } = useGarage();
 
   if (!isDemo && !can('jobs:manage')) {
@@ -85,20 +92,37 @@ export function Onboarding() {
               },
             ]
           : []),
-        ...ONBOARDING_STEPS.slice(1),
+        ...ONBOARDING_STEPS.slice(1).map((step) => {
+          if (step.href === '/customers') {
+            return records?.customers
+              ? { ...step, action: 'View customers', done: true }
+              : { ...step, action: 'Add customer', href: '/customers/new' };
+          }
+          if (step.href === '/vehicles') {
+            return records?.vehicles
+              ? { ...step, action: 'View vehicles', done: true }
+              : { ...step, action: 'Add vehicle', href: '/vehicles/new' };
+          }
+          return step;
+        }),
       ];
   const next = steps.findIndex((step) => !('done' in step));
+  const Title = embedded ? 'h3' : 'h2';
 
   return (
-    <div className="mx-auto grid w-full max-w-3xl gap-4">
-      <PageHeader
-        title="Set up your garage"
-        description={
-          isDemo
-            ? 'Six steps, in order. Start with the first one; the rest can wait.'
-            : 'Your garage is ready. These steps come next, in order.'
-        }
-      />
+    <div className={cn('grid w-full gap-4', !embedded && 'mx-auto max-w-3xl')}>
+      {embedded ? (
+        <h2 className="text-[15px] font-semibold">Setup progress</h2>
+      ) : (
+        <PageHeader
+          title="Set up your garage"
+          description={
+            isDemo
+              ? 'Six steps, in order. Start with the first one; the rest can wait.'
+              : 'Your garage is ready. These steps come next, in order.'
+          }
+        />
+      )}
       <ol className="bg-card divide-y rounded-lg border">
         {steps.map((step, index) => {
           const done = 'done' in step;
@@ -107,21 +131,31 @@ export function Onboarding() {
           return (
             <li
               key={step.title}
-              className={cn('flex gap-4 p-4 sm:items-center', current && 'bg-info-soft/50')}
+              className={cn(
+                'flex gap-4 sm:items-center',
+                embedded ? 'items-center px-4 py-2' : 'p-4',
+                current && 'bg-info-soft/50',
+              )}
             >
               <span
                 aria-hidden
                 className={cn(
-                  'grid size-8 shrink-0 place-items-center rounded-full border text-sm font-semibold',
+                  'grid shrink-0 place-items-center rounded-full border text-sm font-semibold',
+                  embedded ? 'size-6 text-xs' : 'size-8',
                   current && 'bg-primary text-primary-foreground border-primary',
                   done && 'bg-success-soft text-success border-transparent',
                 )}
               >
                 {done ? <Check className="size-4" /> : index + 1}
               </span>
-              <div className="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div
+                className={cn(
+                  'flex min-w-0 flex-1 gap-3 sm:flex-row sm:items-center sm:justify-between',
+                  embedded ? 'items-center justify-between' : 'flex-col',
+                )}
+              >
                 <div>
-                  <h2 className="font-semibold">
+                  <Title className={cn(embedded ? 'text-sm font-medium' : 'font-semibold')}>
                     {step.title}
                     {current && (
                       <span className="text-info ml-2 text-xs font-medium">
@@ -129,11 +163,18 @@ export function Onboarding() {
                       </span>
                     )}
                     {done && <span className="sr-only">, done</span>}
-                  </h2>
-                  <p className="text-muted-foreground max-w-md text-sm">{step.why}</p>
+                  </Title>
+                  {!embedded && (
+                    <p className="text-muted-foreground max-w-md text-sm">{step.why}</p>
+                  )}
                 </div>
                 {step.href ? (
-                  <Button asChild variant={variant} size="sm" className="self-start sm:self-auto">
+                  <Button
+                    asChild
+                    variant={variant}
+                    size="sm"
+                    className="shrink-0 self-start sm:self-auto"
+                  >
                     <Link href={link(step.href)}>{step.action}</Link>
                   </Button>
                 ) : (
@@ -164,7 +205,7 @@ export function Onboarding() {
         </p>
       ) : (
         <p className="text-muted-foreground text-sm">
-          Customers, vehicles, job cards, parts and invoices are not built yet.{' '}
+          Job cards, spare parts and invoices are not built yet.{' '}
           <Link href="/demo" className="text-primary font-medium underline underline-offset-4">
             See how a busy garage will look
           </Link>

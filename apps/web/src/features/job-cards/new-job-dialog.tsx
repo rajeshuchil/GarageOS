@@ -68,7 +68,7 @@ function NewJobForm({
   onClose: () => void;
   onDone: () => void;
 }) {
-  const { snapshot } = useGarage();
+  const { snapshot, isDemo } = useGarage();
   const schema = useMemo(() => newJobSchema(snapshot.today), [snapshot.today]);
   const [checked, setChecked] = useState<NewJob | null>(null);
   const {
@@ -86,19 +86,20 @@ function NewJobForm({
     },
   });
 
-  if (snapshot.vehicles.length === 0) {
+  if (!isDemo || snapshot.vehicles.length === 0) {
     return (
       <EmptyState
         icon={Car}
-        title="Add a vehicle first"
+        title={isDemo ? 'Add a vehicle first' : 'Job cards arrive next'}
         action={
           <Button variant="outline" onClick={onDone}>
             Got it
           </Button>
         }
       >
-        A job card records work on one vehicle, so the customer and vehicle are added first. That
-        arrives in Phase 4.
+        {isDemo
+          ? 'A job card records work on one vehicle, so the customer and vehicle are added first.'
+          : 'They are built in Phase 5. The customers and vehicles you add now will be ready to choose.'}
       </EmptyState>
     );
   }

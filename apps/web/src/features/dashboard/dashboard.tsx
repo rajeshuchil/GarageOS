@@ -12,6 +12,7 @@ import type { StageFilter } from '@/features/job-cards/table';
 import { formatLongDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { ActivityFeed } from './activity-feed';
+import { LiveDashboard } from './live-dashboard';
 import { LowStock } from './low-stock';
 import { MoneyPanel } from './money-panel';
 import { Onboarding } from './onboarding';
@@ -19,6 +20,11 @@ import { StageBoard } from './stage-board';
 import { TaskQueue } from './task-queue';
 
 export function Dashboard() {
+  const { isDemo } = useGarage();
+  return isDemo ? <DemoDashboard /> : <LiveDashboard />;
+}
+
+function DemoDashboard() {
   const { snapshot, setNewJobOpen } = useGarage();
   const [range, setRange] = useState<RangeKey>('7d');
   const [stage, setStage] = useState<StageFilter>('active');

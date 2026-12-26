@@ -41,7 +41,10 @@ import { comingSoon } from '@/lib/preview';
 import { cn } from '@/lib/utils';
 
 export function QuickCreate() {
-  const { setNewJobOpen, can } = useGarage();
+  const { setNewJobOpen, can, isDemo } = useGarage();
+  const router = useRouter();
+  const add = (path: string, what: string) => () =>
+    isDemo ? toast.info(`The demo saves nothing. ${what} in your own garage.`) : router.push(path);
   if (!can('jobs:manage')) return null;
   return (
     <DropdownMenu>
@@ -55,10 +58,10 @@ export function QuickCreate() {
         <DropdownMenuItem onSelect={() => setNewJobOpen(true)}>
           <ClipboardList aria-hidden /> Job card
         </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => comingSoon('Adding customers', 4)}>
+        <DropdownMenuItem onSelect={add('/customers/new', 'Add customers')}>
           <UserPlus aria-hidden /> Customer
         </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => comingSoon('Adding vehicles', 4)}>
+        <DropdownMenuItem onSelect={add('/vehicles/new', 'Add vehicles')}>
           <Car aria-hidden /> Vehicle
         </DropdownMenuItem>
         {can('finance:view') && (

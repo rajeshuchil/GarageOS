@@ -1,12 +1,14 @@
 'use client';
 
 import { Command } from 'cmdk';
+import { searchResultSchema } from '@garageos/shared';
 import { ClipboardList, Plus, Search, User, Car } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Plate } from '@/components/shared/plate';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { useGarage } from '@/features/garage/garage-provider';
+import { useDebounced, useRecord } from '@/features/records/api';
 import { JOB_STATUS } from '@/features/garage/status';
 import { searchRecords } from '@/features/search/search';
 import { NAV_ITEMS } from './nav-config';
@@ -40,10 +42,12 @@ export function CommandMenu() {
 }
 
 function SearchResults() {
-  const { snapshot, setSearchOpen, openJob, setNewJobOpen, can, link } = useGarage();
+  const { snapshot, setSearchOpen, openJob, setNewJobOpen, can, link, isDemo } = useGarage();
   const router = useRouter();
   const [query, setQuery] = useState('');
-  const results = searchRecords(snapshot, query);
+  // The demo searches its invented records here; a real garage asks the server.
+  const results = searchRecords(snapshot, isDemo ? query : '');
+  const searchesServer = !isDemo && can('customers:manage');
   const needle = query.trim().toLowerCase();
   const pages = NAV_ITEMS.filter(
     (item) =>
@@ -70,15 +74,21 @@ function SearchResults() {
         <Command.Input
           value={query}
           onValueChange={setQuery}
-          placeholder="Search name, plate, phone or job number"
+          placeholder={
+            isDemo ? 'Search name, plate, phone or job number' : 'Search name, plate or phone'
+          }
           className="h-12 w-full bg-transparent text-sm outline-none"
         />
         <kbd className="text-muted-foreground rounded-sm border px-1.5 py-0.5 text-xs">Esc</kbd>
       </div>
       <Command.List className="max-h-[60dvh] overflow-y-auto p-2">
-        <Command.Empty className="text-muted-foreground px-3 py-8 text-center text-sm">
-          Nothing found for “{query}”. Try part of a registration number or a first name.
-        </Command.Empty>
+        {searchesServer ? (
+          <LiveResults query={query} onPick={(path) => run(() => router.push(path))} />
+        ) : (
+          <Command.Empty className="text-muted-foreground px-3 py-8 text-center text-sm">
+            Nothing found for “{query}”. Try part of a registration number or a first name.
+          </Command.Empty>
+        )}
 
         {results.jobs.length > 0 && (
           <Group heading="Job cards">
@@ -157,6 +167,53 @@ function SearchResults() {
         )}
       </Command.List>
     </Command>
+  );
+}
+
+/** Customers and vehicles of the signed-in garage. An older answer is cancelled by a newer one. */
+function LiveResults({ query, onPick }: { query: string; onPick: (path: string) => void }) {
+  const q = useDebounced(query.trim());
+  const ready = q.length >= 2;
+  const found = useRecord(`/search?${new URLSearchParams({ q })}`, searchResultSchema, ready);
+  const note = (text: string) => (
+    <p role="status" className="text-muted-foreground px-3 py-3 text-sm">
+      {text}
+    </p>
+  );
+
+  if (query.trim().length < 2) return note('Type at least 2 characters to find a record.');
+  if (!ready || found.isFetching) return note('Searching…');
+  if (found.isError) return note('Search is not working right now. Try again.');
+  const { customers = [], vehicles = [] } = found.data ?? {};
+  if (!customers.length && !vehicles.length) return note(`No customer or vehicle matches “${q}”.`);
+
+  return (
+    <>
+      {vehicles.length > 0 && (
+        <Group heading="Vehicles">
+          {vehicles.map((v) => (
+            <Item key={v.id} value={v.id} onSelect={() => onPick(`/vehicles/${v.id}`)}>
+              <Car aria-hidden />
+              <Plate registration={v.registrationNumber} />
+              <span className="min-w-0 flex-1 truncate">
+                {v.manufacturer} {v.model} · {v.customerName}
+              </span>
+            </Item>
+          ))}
+        </Group>
+      )}
+      {customers.length > 0 && (
+        <Group heading="Customers">
+          {customers.map((c) => (
+            <Item key={c.id} value={c.id} onSelect={() => onPick(`/customers/${c.id}`)}>
+              <User aria-hidden />
+              <span className="min-w-0 flex-1 truncate">{c.fullName}</span>
+              <span className="text-muted-foreground text-xs tabular-nums">{c.phone}</span>
+            </Item>
+          ))}
+        </Group>
+      )}
+    </>
   );
 }
 

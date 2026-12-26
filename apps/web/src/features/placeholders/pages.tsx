@@ -12,47 +12,45 @@ import {
   Truck,
   UserCog,
   Users,
+  type LucideIcon,
 } from 'lucide-react';
 import Link from 'next/link';
+import { EmptyState } from '@/components/shared/empty-state';
+import { PageHeader } from '@/components/shared/page-header';
 import { FeaturePage } from '@/components/shared/feature-page';
 import { Panel } from '@/components/shared/panel';
 import { Button } from '@/components/ui/button';
 
-export function CustomersPlaceholder() {
+/** The demo has no record screens: real ones exist in your own garage. */
+function InYourGarage({ title, icon, path }: { title: string; icon: LucideIcon; path: string }) {
   return (
-    <FeaturePage
-      title="Customers"
-      description="Everyone who brings a vehicle to you, with their phone number and history."
-      icon={Users}
-      emptyTitle="Customer records are not built yet"
-      action="Add customer"
-      phase={4}
-      abilities={[
-        'Add a customer with name and phone number',
-        'See every vehicle and visit for one person',
-        'Find a customer while they are on the phone',
-      ]}
-    />
+    <div className="grid gap-4">
+      <PageHeader title={title} />
+      <div className="bg-card rounded-lg border">
+        <EmptyState
+          icon={icon}
+          title={`${title} work in your own garage`}
+          action={
+            <Button asChild>
+              <Link href={path}>Open my {title.toLowerCase()}</Link>
+            </Button>
+          }
+          className="py-14"
+        >
+          They save real records, so the demo does not include them.
+        </EmptyState>
+      </div>
+    </div>
   );
 }
 
-export function VehiclesPlaceholder() {
-  return (
-    <FeaturePage
-      title="Vehicles"
-      description="Every vehicle you have worked on, found by its registration number."
-      icon={Car}
-      emptyTitle="Vehicle records are not built yet"
-      action="Add vehicle"
-      phase={4}
-      abilities={[
-        'Register a vehicle against its owner',
-        'Look up past repairs before starting work',
-        'Record the odometer reading at each visit',
-      ]}
-    />
-  );
-}
+export const CustomersPlaceholder = () => (
+  <InYourGarage title="Customers" icon={Users} path="/customers" />
+);
+
+export const VehiclesPlaceholder = () => (
+  <InYourGarage title="Vehicles" icon={Car} path="/vehicles" />
+);
 
 export function EstimatesPlaceholder() {
   return (

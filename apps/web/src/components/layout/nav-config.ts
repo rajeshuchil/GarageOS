@@ -36,7 +36,7 @@ export const NAV_GROUPS: { label?: string; items: NavItem[] }[] = [
         permission: 'work:view-assigned',
       },
       { href: '/customers', label: 'Customers', icon: Users, permission: 'customers:manage' },
-      { href: '/vehicles', label: 'Vehicles', icon: Car, permission: 'work:view-assigned' },
+      { href: '/vehicles', label: 'Vehicles', icon: Car, permission: 'vehicles:manage' },
       { href: '/estimates', label: 'Estimates', icon: FileText, permission: 'estimates:manage' },
     ],
   },
@@ -74,5 +74,7 @@ export const NAV_ITEMS = NAV_GROUPS.flatMap((group) => group.items);
 
 export const pageTitle = (pathname: string) => {
   const path = pathname.replace(/^\/demo(?=\/)/, '');
-  return NAV_ITEMS.find((item) => item.href === path)?.label ?? 'GarageOS';
+  // A record's own page, such as /vehicles/<id>/edit, belongs to its section.
+  const section = NAV_ITEMS.find((item) => path === item.href || path.startsWith(`${item.href}/`));
+  return section?.label ?? 'GarageOS';
 };

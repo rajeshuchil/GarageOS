@@ -242,6 +242,16 @@ const EVENTS: Record<string, string> = {
   'invitation.accepted': 'joined the garage',
   'member.role_changed': 'changed a role',
   'member.removed': 'removed a member',
+  'customer.created': 'added a customer',
+  'customer.updated': 'changed a customer',
+  'customer.archived': 'archived a customer',
+  'customer.restored': 'restored a customer',
+  'vehicle.created': 'registered a vehicle',
+  'vehicle.updated': 'changed a vehicle',
+  'vehicle.archived': 'archived a vehicle',
+  'vehicle.restored': 'restored a vehicle',
+  'odometer.recorded': 'recorded an odometer reading',
+  'odometer.voided': 'marked a reading as wrong',
 };
 
 function InviteForm({ base, queryKey }: { base: string; queryKey: string[] }) {
